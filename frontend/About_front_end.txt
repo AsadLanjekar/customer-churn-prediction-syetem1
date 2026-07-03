@@ -1,0 +1,124 @@
+========================================================================
+                      CHURNAI ENTERPRISE SUITE
+                  FRONTEND ARCHITECTURE & FEATURES
+========================================================================
+
+1. OVERVIEW & MISSION
+------------------------------------------------------------------------
+ChurnAI is a premium, revenue retention platform designed to bridge the gap
+between machine learning models (specifically gradient-boosted decision trees
+via XGBoost) and business decisions. It analyzes key customer characteristics
+(demographics, contract types, billing methods, and subscription details)
+to identify attrition risks and generate actionable retention playbooks.
+
+2. TECHNOLOGY STACK
+------------------------------------------------------------------------
+* Next.js & React: Leverages Next.js App Router for page structure and React
+  Client Hydration for dynamic, interactive interface logic.
+* Tailwind CSS: Utilizes custom styling with glassmorphic panels, backdrop
+  filters, premium dark-mode backgrounds, and vibrant gradients.
+* TypeScript: Governs static types for demographic forms, customer entries,
+  and prediction payloads.
+* Material Symbols: Integrates Google Material Symbols for intuitive indicators
+  and micro-animations.
+
+3. GLOBAL LAYOUT & NAVIGATION (src/components/)
+------------------------------------------------------------------------
+* DashboardLayout: Wraps pages to provide a responsive sidebar and content mesh.
+* Sidebar Navigation: Provides high-visibility access to the core modules:
+  - New Prediction Button: Direct primary call-to-action button to trigger
+    a quick assessment.
+  - Dashboard: Link to general metrics overview.
+  - Analytics: Link to executive statistical charts and drivers.
+  - Predictions: Link to prediction engine form.
+  - History: Link to logs of historical predictions.
+  - Model Info: Link to ML classifier validation metrics.
+  - About: Link to platform purpose and tech architecture details.
+  - Sign Out Action: Clears login credentials and returns user to the Login page.
+  - Live Status Indicator: Heartbeat animation confirming the status
+    "System Online (v1.0)".
+* Header: Responsive mobile layout header with collapse controls.
+
+4. PAGE-BY-PAGE FEATURE BREAKDOWN (src/app/)
+------------------------------------------------------------------------
+
+--- OVERVIEW DASHBOARD (src/app/page.tsx) ---
+The central hub for real-time customer health metrics and prediction outcomes.
+* KPI Cards Grid: Displays six dynamic key performance indicators:
+  1. Total Customers: Total evaluated database count (12,450, +2.4% trend).
+  2. Total Predictions: Inferences run in the current cycle (8,210, +12.1% trend).
+  3. High Risk: Volume of active high-risk customers (1,102, +0.8% trend). Includes
+     a warning icon and red pulse indicator.
+  4. Low Risk: Volume of stable accounts (7,108, green verified badge).
+  5. Avg Churn Prob: Average risk across the cohort (14%, trending down -2.1%).
+  6. Model Accuracy: Current accuracy of the classifier (94.2%).
+* Churn Distribution by Tenure: A custom dual-cohort SVG area chart. Visualizes the
+  lifespan density of Active Cohorts (green) vs. Churn Risk Cohorts (red) over 
+  customer lifecycles from 0 to 72+ months.
+* Critical Churn Alerts: Sidebar feed showing recent high-risk accounts. Shows 
+  customer name, service type, tenure, monthly charges, churn probability percentage, 
+  and risk level.
+* Run Quick Assessment CTA: Direct link to the Predict engine.
+
+--- EXECUTIVE ANALYTICS (src/app/analytics/page.tsx) ---
+Presents a statistical exploration of attrition variables and customer segments.
+* Churn Risk Segments: SVG donut chart showcasing the percentage volume of low (65%), 
+  medium (22%), and high-risk (13%) customers out of the total evaluated pool.
+* Churn Driver Correlation: A horizontal correlation bar chart tracking variables 
+  that impact attrition. Risk factors extend to the right (red); retention-boosting 
+  factors extend to the left (green):
+  - Fiber Optic Service (+48% risk)
+  - Month-to-Month Contract (+42% risk)
+  - No Tech Support Add-on (+34% risk)
+  - Paperless Billing (+19% risk)
+  - Two-Year Contract (-36% retention impact)
+  - No Internet Service (-28% retention impact)
+  - Interactive Hover: Hovering over any bar renders a detailed analytics description 
+    of the metric's influence.
+* Monthly Billing Correlation Profile: Dual chart displaying customer density bars
+  alongside an average churn rate plot line. Highlights peak churn metrics at specific 
+  pricing thresholds (e.g. Peak Churn: 68% at $95/month charges).
+
+--- PREDICT CUSTOMER CHURN (src/app/predict/page.tsx) ---
+An interactive portal that uses client-side calculations based on feature weights 
+to estimate churn risks.
+* Demographics & Profile: Input age, gender, senior citizen status, and partner/spouse presence.
+* Service Subscriptions: Configure internet service type (Fiber optic, DSL, None) 
+  and add-ons (Premium Tech Support, Online Security, Cloud Backup).
+* Account & Financials: Enter tenure, contract type (Month-to-month, One year, Two year), 
+  monthly charges, and automatic/manual payment method.
+* Multi-Step Prediction Simulation: When submitted, displays status updates 
+  ("Initializing weights...", "Parsing vectors...", "Running inference...") to model 
+  AI compute states.
+* Prediction Outputs:
+  - Probability Gauge: Displays the exact computed risk percentage.
+  - Risk Level Badge: High (>=65%), Medium (35% to 64%), or Low (<35%) churn risk.
+  - Primary Churn Drivers: Contextual lines highlighting exactly why the score is high
+    (e.g., tenure lifecycles, contract types, service bundles).
+  - Recommended Playbook: Tailored customer success protocols (e.g. migration discounts, 
+    support check-ins, or premium tech support trials).
+
+--- CUSTOMER PREDICTION HISTORY (src/app/history/page.tsx) ---
+A table log of evaluated customers for tracking and data export.
+* Search and Filters: Live search bar querying customer IDs and names. Filter items by 
+  Risk Levels and Contract Types.
+* Predictions Table: Logs customer names, IDs, exact churn probabilities, risk levels, 
+  contract terms, tenures, monthly charges, and calculation dates.
+* Export CSV: Generates and downloads a complete `.csv` spreadsheet containing the 
+  filtered dataset history.
+
+--- MODEL INFORMATION & PERFORMANCE (src/app/model-info/page.tsx) ---
+Provides validation metrics and transparency regarding the underlying classifier model.
+* Metrics Cards: Precision (92.4%), Recall (89.1%), F1-Score (90.7%), and ROC-AUC (0.942).
+* Confusion Matrix: Details validation statistics:
+  - True Negative (TN): 7,108 correctly kept
+  - False Positive (FP): 732 false alarms
+  - False Negative (FN): 109 missed churn cases
+  - True Positive (TP): 891 correctly flagged
+* Relative Feature Importance: Displays XGBoost Gini importance split ranks for features 
+  including Contract Type, Tenure, Monthly Charges, and Internet Subscriptions.
+
+--- ABOUT CHURNAI (src/app/about/page.tsx) ---
+Outlines the company mission (mitigating ARR loss via AI foresight) and details the 
+underlying technology architecture roles.
+========================================================================
