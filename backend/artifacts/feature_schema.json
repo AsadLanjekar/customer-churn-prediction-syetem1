@@ -1,0 +1,232 @@
+{
+  "contract_version": "1.0.0",
+  "dataset_name": "IBM Telco Customer Churn",
+  "target_field": "Churn",
+  "target_mapping": {
+    "No": 0,
+    "Yes": 1
+  },
+  "identifier_field": "customerID",
+  "identifier_excluded_from_model": true,
+  "feature_count": 19,
+  "numerical_features": [
+    "tenure",
+    "MonthlyCharges",
+    "TotalCharges"
+  ],
+  "categorical_features": [
+    "Contract",
+    "Dependents",
+    "DeviceProtection",
+    "InternetService",
+    "MultipleLines",
+    "OnlineBackup",
+    "OnlineSecurity",
+    "PaperlessBilling",
+    "Partner",
+    "PaymentMethod",
+    "PhoneService",
+    "SeniorCitizen",
+    "StreamingMovies",
+    "StreamingTV",
+    "TechSupport",
+    "gender"
+  ],
+  "features": [
+    {
+      "name": "tenure",
+      "type": "integer",
+      "required": true,
+      "min": 1.0,
+      "max": 72.0,
+      "description": "Customer numerical metric: tenure"
+    },
+    {
+      "name": "MonthlyCharges",
+      "type": "float",
+      "required": true,
+      "min": 18.25,
+      "max": 118.75,
+      "description": "Customer numerical metric: MonthlyCharges"
+    },
+    {
+      "name": "TotalCharges",
+      "type": "float",
+      "required": true,
+      "min": 18.8,
+      "max": 8684.8,
+      "description": "Customer numerical metric: TotalCharges"
+    },
+    {
+      "name": "Contract",
+      "type": "string",
+      "required": true,
+      "allowed_values": [
+        "Month-to-month",
+        "One year",
+        "Two year"
+      ],
+      "description": "Customer categorical attribute: Contract"
+    },
+    {
+      "name": "Dependents",
+      "type": "string",
+      "required": true,
+      "allowed_values": [
+        "No",
+        "Yes"
+      ],
+      "description": "Customer categorical attribute: Dependents"
+    },
+    {
+      "name": "DeviceProtection",
+      "type": "string",
+      "required": true,
+      "allowed_values": [
+        "No",
+        "No internet service",
+        "Yes"
+      ],
+      "description": "Customer categorical attribute: DeviceProtection"
+    },
+    {
+      "name": "InternetService",
+      "type": "string",
+      "required": true,
+      "allowed_values": [
+        "DSL",
+        "Fiber optic",
+        "No"
+      ],
+      "description": "Customer categorical attribute: InternetService"
+    },
+    {
+      "name": "MultipleLines",
+      "type": "string",
+      "required": true,
+      "allowed_values": [
+        "No",
+        "No phone service",
+        "Yes"
+      ],
+      "description": "Customer categorical attribute: MultipleLines"
+    },
+    {
+      "name": "OnlineBackup",
+      "type": "string",
+      "required": true,
+      "allowed_values": [
+        "No",
+        "No internet service",
+        "Yes"
+      ],
+      "description": "Customer categorical attribute: OnlineBackup"
+    },
+    {
+      "name": "OnlineSecurity",
+      "type": "string",
+      "required": true,
+      "allowed_values": [
+        "No",
+        "No internet service",
+        "Yes"
+      ],
+      "description": "Customer categorical attribute: OnlineSecurity"
+    },
+    {
+      "name": "PaperlessBilling",
+      "type": "string",
+      "required": true,
+      "allowed_values": [
+        "No",
+        "Yes"
+      ],
+      "description": "Customer categorical attribute: PaperlessBilling"
+    },
+    {
+      "name": "Partner",
+      "type": "string",
+      "required": true,
+      "allowed_values": [
+        "No",
+        "Yes"
+      ],
+      "description": "Customer categorical attribute: Partner"
+    },
+    {
+      "name": "PaymentMethod",
+      "type": "string",
+      "required": true,
+      "allowed_values": [
+        "Bank transfer (automatic)",
+        "Credit card (automatic)",
+        "Electronic check",
+        "Mailed check"
+      ],
+      "description": "Customer categorical attribute: PaymentMethod"
+    },
+    {
+      "name": "PhoneService",
+      "type": "string",
+      "required": true,
+      "allowed_values": [
+        "No",
+        "Yes"
+      ],
+      "description": "Customer categorical attribute: PhoneService"
+    },
+    {
+      "name": "SeniorCitizen",
+      "type": "integer",
+      "required": true,
+      "allowed_values": [
+        0,
+        1
+      ],
+      "description": "Customer categorical attribute: SeniorCitizen"
+    },
+    {
+      "name": "StreamingMovies",
+      "type": "string",
+      "required": true,
+      "allowed_values": [
+        "No",
+        "No internet service",
+        "Yes"
+      ],
+      "description": "Customer categorical attribute: StreamingMovies"
+    },
+    {
+      "name": "StreamingTV",
+      "type": "string",
+      "required": true,
+      "allowed_values": [
+        "No",
+        "No internet service",
+        "Yes"
+      ],
+      "description": "Customer categorical attribute: StreamingTV"
+    },
+    {
+      "name": "TechSupport",
+      "type": "string",
+      "required": true,
+      "allowed_values": [
+        "No",
+        "No internet service",
+        "Yes"
+      ],
+      "description": "Customer categorical attribute: TechSupport"
+    },
+    {
+      "name": "gender",
+      "type": "string",
+      "required": true,
+      "allowed_values": [
+        "Female",
+        "Male"
+      ],
+      "description": "Customer categorical attribute: gender"
+    }
+  ]
+}

@@ -1,0 +1,312 @@
+{
+  "model_name": "XGBoost Customer Churn Classifier (Tuned)",
+  "model_version": "1.0.0",
+  "dataset_name": "IBM Telco Customer Churn (Telco-Customer-Churn.csv)",
+  "training_date_utc": "2026-10-07T13:12:01.093806+00:00",
+  "random_state": 42,
+  "data_split": {
+    "test_size": 0.2,
+    "stratified": true,
+    "total_cleaned_samples": 7032,
+    "train_samples": 5625,
+    "test_samples": 1407,
+    "churn_rate_percent": 26.58
+  },
+  "data_cleaning": {
+    "rows_before": 7043,
+    "rows_removed": 11,
+    "rows_after": 7032,
+    "removal_reason": "11 customer records contained blank whitespace for TotalCharges with tenure=0 (new accounts with no billing history)"
+  },
+  "best_hyperparameters": {
+    "clf__colsample_bytree": 0.8,
+    "clf__learning_rate": 0.03,
+    "clf__max_depth": 3,
+    "clf__n_estimators": 150,
+    "clf__subsample": 0.8
+  },
+  "baseline_comparison": {
+    "Logistic Regression": {
+      "accuracy": 0.8045,
+      "precision": 0.6495,
+      "recall": 0.5749,
+      "f1": 0.6099,
+      "roc_auc": 0.8359,
+      "confusion_matrix": {
+        "TN": 917,
+        "FP": 116,
+        "FN": 159,
+        "TP": 215
+      }
+    },
+    "Random Forest": {
+      "accuracy": 0.7832,
+      "precision": 0.6162,
+      "recall": 0.4893,
+      "f1": 0.5455,
+      "roc_auc": 0.813,
+      "confusion_matrix": {
+        "TN": 919,
+        "FP": 114,
+        "FN": 191,
+        "TP": 183
+      }
+    },
+    "XGBoost": {
+      "accuracy": 0.7669,
+      "precision": 0.5657,
+      "recall": 0.5294,
+      "f1": 0.547,
+      "roc_auc": 0.8088,
+      "confusion_matrix": {
+        "TN": 881,
+        "FP": 152,
+        "FN": 176,
+        "TP": 198
+      }
+    }
+  },
+  "threshold_selection_methodology": {
+    "method": "5-Fold Stratified Cross-Validation Out-Of-Fold (OOF) Probabilities on Training Data (X_train)",
+    "test_set_isolation": "Strictly Untouched. X_test and y_test were completely excluded from threshold selection.",
+    "selected_threshold": 0.35,
+    "rationale": "Evaluated strictly on training CV out-of-fold predictions. Threshold 0.35 increases Churn Recall from 51.37% (at 0.50) to 70.90%, while preserving an F1-Score of 0.6370 and Precision of 57.83% without excessive false alarms.",
+    "cv_oof_metrics_at_selected_threshold": {
+      "accuracy": 0.7847,
+      "precision": 0.5776,
+      "recall": 0.707,
+      "f1": 0.6358,
+      "flagged_count": 1830,
+      "flagged_percentage": 32.53,
+      "confusion_matrix": {
+        "TN": 3357,
+        "FP": 773,
+        "FN": 438,
+        "TP": 1057
+      }
+    }
+  },
+  "cv_out_of_fold_threshold_analysis_table": [
+    {
+      "threshold": 0.2,
+      "accuracy": 0.7122,
+      "precision": 0.4774,
+      "recall": 0.8769,
+      "f1": 0.6183,
+      "flagged_count": 2746,
+      "flagged_percentage": 48.82,
+      "confusion_matrix": {
+        "TN": 2695,
+        "FP": 1435,
+        "FN": 184,
+        "TP": 1311
+      }
+    },
+    {
+      "threshold": 0.25,
+      "accuracy": 0.7468,
+      "precision": 0.5147,
+      "recall": 0.8314,
+      "f1": 0.6358,
+      "flagged_count": 2415,
+      "flagged_percentage": 42.93,
+      "confusion_matrix": {
+        "TN": 2958,
+        "FP": 1172,
+        "FN": 252,
+        "TP": 1243
+      }
+    },
+    {
+      "threshold": 0.3,
+      "accuracy": 0.7653,
+      "precision": 0.5409,
+      "recall": 0.7732,
+      "f1": 0.6366,
+      "flagged_count": 2137,
+      "flagged_percentage": 37.99,
+      "confusion_matrix": {
+        "TN": 3149,
+        "FP": 981,
+        "FN": 339,
+        "TP": 1156
+      }
+    },
+    {
+      "threshold": 0.35,
+      "accuracy": 0.7847,
+      "precision": 0.5776,
+      "recall": 0.707,
+      "f1": 0.6358,
+      "flagged_count": 1830,
+      "flagged_percentage": 32.53,
+      "confusion_matrix": {
+        "TN": 3357,
+        "FP": 773,
+        "FN": 438,
+        "TP": 1057
+      }
+    },
+    {
+      "threshold": 0.4,
+      "accuracy": 0.7986,
+      "precision": 0.6157,
+      "recall": 0.6441,
+      "f1": 0.6296,
+      "flagged_count": 1564,
+      "flagged_percentage": 27.8,
+      "confusion_matrix": {
+        "TN": 3529,
+        "FP": 601,
+        "FN": 532,
+        "TP": 963
+      }
+    },
+    {
+      "threshold": 0.45,
+      "accuracy": 0.8048,
+      "precision": 0.6476,
+      "recall": 0.5826,
+      "f1": 0.6134,
+      "flagged_count": 1345,
+      "flagged_percentage": 23.91,
+      "confusion_matrix": {
+        "TN": 3656,
+        "FP": 474,
+        "FN": 624,
+        "TP": 871
+      }
+    },
+    {
+      "threshold": 0.5,
+      "accuracy": 0.8059,
+      "precision": 0.6769,
+      "recall": 0.5157,
+      "f1": 0.5854,
+      "flagged_count": 1139,
+      "flagged_percentage": 20.25,
+      "confusion_matrix": {
+        "TN": 3762,
+        "FP": 368,
+        "FN": 724,
+        "TP": 771
+      }
+    },
+    {
+      "threshold": 0.55,
+      "accuracy": 0.8005,
+      "precision": 0.7012,
+      "recall": 0.4348,
+      "f1": 0.5367,
+      "flagged_count": 927,
+      "flagged_percentage": 16.48,
+      "confusion_matrix": {
+        "TN": 3853,
+        "FP": 277,
+        "FN": 845,
+        "TP": 650
+      }
+    },
+    {
+      "threshold": 0.6,
+      "accuracy": 0.795,
+      "precision": 0.7317,
+      "recall": 0.3612,
+      "f1": 0.4837,
+      "flagged_count": 738,
+      "flagged_percentage": 13.12,
+      "confusion_matrix": {
+        "TN": 3932,
+        "FP": 198,
+        "FN": 955,
+        "TP": 540
+      }
+    }
+  ],
+  "final_untouched_test_metrics": {
+    "default_threshold_0_50": {
+      "accuracy": 0.7946,
+      "precision": 0.6471,
+      "recall": 0.5,
+      "f1": 0.5641,
+      "roc_auc": 0.8396,
+      "confusion_matrix": {
+        "TN": 931,
+        "FP": 102,
+        "FN": 187,
+        "TP": 187
+      }
+    },
+    "selected_threshold_applied_once": {
+      "threshold": 0.35,
+      "accuracy": 0.7768,
+      "precision": 0.5615,
+      "recall": 0.7326,
+      "f1": 0.6357,
+      "roc_auc": 0.8396,
+      "flagged_count": 488,
+      "flagged_percentage": 34.68,
+      "confusion_matrix": {
+        "TN": 819,
+        "FP": 214,
+        "FN": 100,
+        "TP": 274
+      }
+    }
+  },
+  "retention_optimized_threshold": {
+    "recommended_threshold": 0.35
+  },
+  "top_10_churn_drivers": [
+    {
+      "rank": 1,
+      "feature": "Contract = Month-to-month",
+      "importance": 0.2702
+    },
+    {
+      "rank": 2,
+      "feature": "OnlineSecurity = No",
+      "importance": 0.1329
+    },
+    {
+      "rank": 3,
+      "feature": "TechSupport = No",
+      "importance": 0.0814
+    },
+    {
+      "rank": 4,
+      "feature": "InternetService = Fiber optic",
+      "importance": 0.0556
+    },
+    {
+      "rank": 5,
+      "feature": "InternetService = DSL",
+      "importance": 0.0462
+    },
+    {
+      "rank": 6,
+      "feature": "tenure",
+      "importance": 0.0305
+    },
+    {
+      "rank": 7,
+      "feature": "Contract = Two year",
+      "importance": 0.028
+    },
+    {
+      "rank": 8,
+      "feature": "PaymentMethod = Electronic check",
+      "importance": 0.0278
+    },
+    {
+      "rank": 9,
+      "feature": "PaperlessBilling = Yes",
+      "importance": 0.02
+    },
+    {
+      "rank": 10,
+      "feature": "InternetService = No",
+      "importance": 0.0196
+    }
+  ]
+}

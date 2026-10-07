@@ -1,3 +1,12 @@
+# ==============================================================================
+# LEGACY DATASET GENERATOR - DO NOT USE FOR PRODUCTION ML PIPELINE
+# ------------------------------------------------------------------------------
+# This script was used to generate an early synthetic SaaS churn dataset.
+# The production ML pipeline for this project has migrated to the authoritative
+# IBM Telco Customer Churn dataset (Telco-Customer-Churn.csv).
+# Keep this file strictly for historical reference.
+# ==============================================================================
+
 import pandas as pd
 import numpy as np
 
