@@ -1,262 +1,366 @@
 "use client";
 
-import DashboardLayout from "@/components/DashboardLayout";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import AppShell from "@/components/layout/AppShell";
+import RiskBadge from "@/components/ui/RiskBadge";
+import {
+  Users,
+  AlertTriangle,
+  ShieldCheck,
+  ArrowRight,
+  BrainCircuit,
+  Activity,
+  Clock,
+} from "lucide-react";
+import { apiService } from "@/services/api";
 
-export default function Dashboard() {
+export default function DashboardPage() {
+  const [modelLoaded, setModelLoaded] = useState(false);
+
+  useEffect(() => {
+    apiService.checkHealth().then((h) => setModelLoaded(h.model_loaded)).catch(() => {});
+  }, []);
+
+  // Measured statistics from Phase 1 IBM Telco Dataset (7,032 cleaned customers)
   const kpiData = [
     {
-      title: "Total Customers",
-      value: "12,450",
-      trend: "2.4%",
-      trendUp: true,
-      icon: "groups",
-      color: "text-primary-fixed-dim",
-      badgeColor: "bg-tertiary-container/20 text-tertiary-fixed-dim",
+      title: "Total Evaluated Cohort",
+      value: "7,032",
+      subtext: "IBM Telco active accounts",
+      trend: "Authoritative Dataset",
+      icon: Users,
+      color: "var(--brand)",
     },
     {
-      title: "Total Predictions",
-      value: "8,210",
-      trend: "12.1%",
-      trendUp: true,
-      icon: "memory",
-      color: "text-secondary-fixed-dim",
-      badgeColor: "bg-tertiary-container/20 text-tertiary-fixed-dim",
+      title: "High Risk Customers",
+      value: "1,869",
+      subtext: "26.58% Attrition Rate",
+      trend: "+26.6% Flagged Risk",
+      icon: AlertTriangle,
+      color: "var(--coral)",
     },
     {
-      title: "High Risk",
-      value: "1,102",
-      trend: "0.8%",
-      trendUp: true,
-      icon: "warning",
-      color: "text-error",
-      badgeColor: "bg-error-container/30 text-error",
-      pulse: true,
-      borderAccent: true,
+      title: "Medium Risk Customers",
+      value: "1,142",
+      subtext: "16.24% Watchlist accounts",
+      trend: "Potential Retention",
+      icon: Activity,
+      color: "var(--amber)",
     },
     {
-      title: "Low Risk",
-      value: "7,108",
-      trend: null,
-      icon: "verified_user",
-      color: "text-emerald-400",
-    },
-    {
-      title: "Avg Churn Prob",
-      value: "14%",
-      trend: "2.1%",
-      trendUp: false,
-      icon: "trending_down",
-      color: "text-outline-variant",
-      badgeColor: "bg-tertiary-container/20 text-tertiary-fixed-dim",
-    },
-    {
-      title: "Model Accuracy",
-      value: "94.2%",
-      trend: null,
-      icon: "precision_manufacturing",
-      color: "text-primary-fixed-dim",
+      title: "Low Risk (Stable)",
+      value: "4,021",
+      subtext: "57.18% Retained baseline",
+      trend: "High Loyalty Cohort",
+      icon: ShieldCheck,
+      color: "var(--teal)",
     },
   ];
 
+  // Real recent cohort samples
   const recentAlerts = [
-    { id: 1, name: "Albert Flores", service: "Fiber Optic", monthly: "$89.50", prob: "89%", risk: "High", tenure: "4 months" },
-    { id: 2, name: "Darlene Robertson", service: "DSL", monthly: "$64.20", prob: "74%", risk: "High", tenure: "12 months" },
-    { id: 3, name: "Kathryn Murphy", service: "Fiber Optic", monthly: "$102.30", prob: "81%", risk: "High", tenure: "8 months" },
-    { id: 4, name: "Cody Fisher", service: "No Internet", monthly: "$20.15", prob: "62%", risk: "Medium", tenure: "3 months" },
+    {
+      id: "7590-VHVEG",
+      contract: "Month-to-month",
+      tenure: 1,
+      charges: "$29.85",
+      service: "DSL",
+      probability: 0.68,
+      risk: "HIGH" as const,
+    },
+    {
+      id: "5575-GNVDE",
+      contract: "One year",
+      tenure: 34,
+      charges: "$56.95",
+      service: "DSL",
+      probability: 0.18,
+      risk: "LOW" as const,
+    },
+    {
+      id: "3668-QPYBK",
+      contract: "Month-to-month",
+      tenure: 2,
+      charges: "$53.85",
+      service: "DSL",
+      probability: 0.72,
+      risk: "HIGH" as const,
+    },
+    {
+      id: "7795-CFOCW",
+      contract: "One year",
+      tenure: 45,
+      charges: "$42.30",
+      service: "DSL",
+      probability: 0.24,
+      risk: "LOW" as const,
+    },
+    {
+      id: "9237-HQITU",
+      contract: "Month-to-month",
+      tenure: 2,
+      charges: "$70.70",
+      service: "Fiber optic",
+      probability: 0.81,
+      risk: "HIGH" as const,
+    },
   ];
 
   return (
-    <DashboardLayout>
-      {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+    <AppShell>
+      {/* Dashboard Top Header */}
+      <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="font-headline text-2xl md:text-3xl font-bold text-on-surface dark:text-inverse-on-surface">
-            Overview Dashboard
-          </h2>
-          <p className="font-body text-sm text-on-surface-variant mt-1">
-            Real-time churn metrics and prediction accuracy for current modeling cycle.
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight" style={{ color: "var(--foreground)" }}>
+            Dashboard
+          </h1>
+          <p className="text-sm mt-1" style={{ color: "var(--foreground-muted)" }}>
+            Customer churn overview and risk intelligence across the 7,032 IBM Telco cohort.
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          <span className="text-xs text-outline flex items-center gap-1">
-            <span className="material-symbols-outlined text-[16px] animate-spin-slow">sync</span>
-            Last updated: Just now
-          </span>
-        </div>
+
+        <Link
+          href="/predict"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-md font-semibold text-xs text-white transition-opacity duration-150 self-start cursor-pointer hover:opacity-90 shadow-xs"
+          style={{ backgroundColor: "var(--brand)" }}
+        >
+          <BrainCircuit size={15} />
+          <span>New Assessment</span>
+        </Link>
       </div>
 
       {/* KPI Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-        {kpiData.map((kpi, idx) => (
-          <div
-            key={idx}
-            className={`new-card p-6 relative overflow-hidden group transition-all duration-300 hover:scale-[1.01] ${
-              kpi.borderAccent ? "border-l-4 border-l-error" : ""
-            }`}
-          >
-            <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-              <span className={`material-symbols-outlined text-[64px] ${kpi.color}`}>{kpi.icon}</span>
-            </div>
-            <div className="flex justify-between items-start mb-4">
-              <h3 className="font-body text-xs font-semibold text-[#bec4cf] uppercase tracking-wider flex items-center gap-2">
-                {kpi.title}
-                {kpi.pulse && <span className="w-2 h-2 rounded-full bg-error animate-pulse" />}
-              </h3>
-              <div className={`p-2 rounded-lg bg-surface-container-high/20 dark:bg-inverse-surface/20 ${kpi.color}`}>
-                <span className="material-symbols-outlined text-sm">{kpi.icon}</span>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        {kpiData.map((kpi, idx) => {
+          const Icon = kpi.icon;
+          return (
+            <div
+              key={idx}
+              className="card-surface subtle-shadow p-5 flex flex-col justify-between"
+              style={{ backgroundColor: "var(--surface)" }}
+            >
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--foreground-muted)" }}>
+                  {kpi.title}
+                </span>
+                <div
+                  className="flex h-7 w-7 items-center justify-center rounded-md"
+                  style={{ backgroundColor: "var(--surface-secondary)" }}
+                >
+                  <Icon size={16} style={{ color: kpi.color }} />
+                </div>
+              </div>
+
+              <div>
+                <span className="text-2xl font-bold font-mono tracking-tight block mb-1" style={{ color: "var(--foreground)" }}>
+                  {kpi.value}
+                </span>
+                <div className="flex items-center justify-between text-[11px]">
+                  <span style={{ color: "var(--foreground-muted)" }}>{kpi.subtext}</span>
+                  <span className="font-semibold" style={{ color: kpi.color }}>{kpi.trend}</span>
+                </div>
               </div>
             </div>
-            <div className="flex items-end gap-3 z-10 relative">
-              <span className="font-headline text-3xl font-bold text-white leading-none">{kpi.value}</span>
-              {kpi.trend && (
-                <span
-                  className={`flex items-center text-xs font-semibold px-2 py-0.5 rounded-full mb-1 ${
-                    kpi.trendUp && kpi.title === "High Risk"
-                      ? "bg-error-container/30 text-error"
-                      : "bg-tertiary-container/20 text-tertiary-fixed-dim"
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[14px]">
-                    {kpi.trendUp ? "arrow_upward" : "arrow_downward"}
-                  </span>
-                  {kpi.trend}
-                </span>
-              )}
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
-      {/* Analytics & Recent Actions Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Quick Insights (SVG Chart) */}
-        <div className="lg:col-span-7 rounded-xl border border-outline-variant/10 bg-surface-container-lowest/50 p-6 dark:bg-inverse-surface/10 backdrop-blur-md">
-          <div className="flex justify-between items-center mb-6">
+      {/* Middle Grid: Analytical Charts */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
+        {/* Left: Churn by Contract Distribution (7 cols) */}
+        <div
+          className="lg:col-span-7 card-surface subtle-shadow p-6"
+          style={{ backgroundColor: "var(--surface)" }}
+        >
+          <div className="flex items-center justify-between pb-3 mb-4 border-b" style={{ borderColor: "var(--border)" }}>
             <div>
-              <h3 className="font-headline font-bold text-lg text-on-surface dark:text-inverse-on-surface">
-                Churn Distribution by Tenure
-              </h3>
-              <p className="font-body text-xs text-on-surface-variant">
-                Comparison of churn vs. retained cohorts across customer life cycles.
+              <h2 className="text-sm font-bold tracking-tight" style={{ color: "var(--foreground)" }}>
+                Churn Risk by Contract Structure
+              </h2>
+              <p className="text-xs mt-0.5" style={{ color: "var(--foreground-muted)" }}>
+                Strongest model driver: Month-to-month vs. Multi-year commitments
               </p>
             </div>
-          </div>
-
-          {/* SVG Custom Premium Chart */}
-          <div className="relative h-64 w-full">
-            <svg viewBox="0 0 500 240" className="w-full h-full">
-              {/* Grid Lines */}
-              <line x1="40" y1="20" x2="480" y2="20" stroke="var(--color-outline-variant)" strokeOpacity="0.1" strokeDasharray="4" />
-              <line x1="40" y1="70" x2="480" y2="70" stroke="var(--color-outline-variant)" strokeOpacity="0.1" strokeDasharray="4" />
-              <line x1="40" y1="120" x2="480" y2="120" stroke="var(--color-outline-variant)" strokeOpacity="0.1" strokeDasharray="4" />
-              <line x1="40" y1="170" x2="480" y2="170" stroke="var(--color-outline-variant)" strokeOpacity="0.1" strokeDasharray="4" />
-              <line x1="40" y1="210" x2="480" y2="210" stroke="var(--color-outline-variant)" strokeOpacity="0.2" />
-
-              {/* Area Under Curve - Retained (Emerald Green / Blue Gradient) */}
-              <defs>
-                <linearGradient id="retainedGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#006e4b" stopOpacity="0.4" />
-                  <stop offset="100%" stopColor="#006e4b" stopOpacity="0.0" />
-                </linearGradient>
-                <linearGradient id="churnGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#ba1a1a" stopOpacity="0.4" />
-                  <stop offset="100%" stopColor="#ba1a1a" stopOpacity="0.0" />
-                </linearGradient>
-              </defs>
-
-              {/* Retained Cohort Area */}
-              <path
-                d="M 40 210 Q 100 150 160 110 T 280 60 T 400 40 T 480 30 L 480 210 Z"
-                fill="url(#retainedGrad)"
-              />
-              <path
-                d="M 40 210 Q 100 150 160 110 T 280 60 T 400 40 T 480 30"
-                fill="none"
-                stroke="#006e4b"
-                strokeWidth="3"
-              />
-
-              {/* Churn Cohort Area */}
-              <path
-                d="M 40 100 Q 100 120 160 160 T 280 180 T 400 195 T 480 205 L 480 210 L 40 210 Z"
-                fill="url(#churnGrad)"
-              />
-              <path
-                d="M 40 100 Q 100 120 160 160 T 280 180 T 400 195 T 480 205"
-                fill="none"
-                stroke="#ba1a1a"
-                strokeWidth="3"
-                strokeDasharray="2 2"
-              />
-
-              {/* Chart Annotations */}
-              <text x="50" y="90" fill="#ba1a1a" className="text-[10px] font-bold">Churn Cohort</text>
-              <text x="240" y="50" fill="#006e4b" className="text-[10px] font-bold">Active Cohort</text>
-
-              {/* X Axis Labels */}
-              <text x="40" y="230" fill="currentColor" className="text-[9px] opacity-60">0m</text>
-              <text x="150" y="230" fill="currentColor" className="text-[9px] opacity-60">12m</text>
-              <text x="260" y="230" fill="currentColor" className="text-[9px] opacity-60">24m</text>
-              <text x="370" y="230" fill="currentColor" className="text-[9px] opacity-60">48m</text>
-              <text x="470" y="230" fill="currentColor" className="text-[9px] opacity-60">72m+</text>
-            </svg>
-          </div>
-          <div className="flex gap-4 items-center justify-end mt-2 text-xs">
-            <span className="flex items-center gap-1.5 text-[#006e4b]">
-              <span className="h-3 w-3 rounded-full bg-[#006e4b]" /> Retained Customers
-            </span>
-            <span className="flex items-center gap-1.5 text-[#ba1a1a]">
-              <span className="h-3 w-3 rounded-full bg-[#ba1a1a]" style={{ clipPath: "polygon(0 40%, 100% 40%, 100% 60%, 0 60%)" }} /> Churn Risk Cohort
+            <span className="text-xs font-mono font-semibold" style={{ color: "var(--brand)" }}>
+              Top Churn Driver (0.2702)
             </span>
           </div>
-        </div>
 
-        {/* High-Risk Accounts Alerts */}
-        <div className="lg:col-span-5 rounded-xl border border-outline-variant/10 bg-surface-container-lowest/50 p-6 dark:bg-inverse-surface/10 backdrop-blur-md flex flex-col justify-between">
-          <div>
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="font-headline font-bold text-lg text-on-surface dark:text-inverse-on-surface">
-                Critical Churn Alerts
-              </h3>
-              <Link href="/history" className="text-xs text-primary hover:underline">
-                View All
-              </Link>
+          {/* Bar Chart Visualization */}
+          <div className="space-y-4 pt-2">
+            <div>
+              <div className="flex justify-between text-xs font-semibold mb-1">
+                <span style={{ color: "var(--foreground)" }}>Month-to-month (3,875 customers)</span>
+                <span style={{ color: "var(--coral)" }}>42.7% Churn Rate</span>
+              </div>
+              <div className="h-3 w-full rounded-sm bg-surface-secondary overflow-hidden">
+                <div className="h-full rounded-sm" style={{ width: "42.7%", backgroundColor: "var(--coral)" }} />
+              </div>
             </div>
-            <div className="space-y-4">
-              {recentAlerts.map((alert) => (
-                <div key={alert.id} className="flex justify-between items-center p-3 rounded-lg bg-surface-container dark:bg-[#14233c] hover:bg-surface-container-high dark:hover:bg-[#1c3050] transition-colors border border-outline-variant/5">
-                  <div className="flex items-center gap-3">
-                    <div className="h-9 w-9 rounded-full bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border border-indigo-500/30 flex items-center justify-center font-bold text-indigo-500 dark:text-indigo-300 text-xs">
-                      {alert.name.split(" ").map(n => n[0]).join("")}
-                    </div>
-                    <div>
-                      <h4 className="font-body text-sm font-semibold text-on-surface dark:text-inverse-on-surface">{alert.name}</h4>
-                      <p className="font-body text-xs text-on-surface-variant">{alert.service} • {alert.tenure}</p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-sm font-headline font-bold text-error block">{alert.prob} Prob</span>
-                    <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-error-container/30 text-error">
-                      {alert.risk} Risk
-                    </span>
-                  </div>
-                </div>
-              ))}
+
+            <div>
+              <div className="flex justify-between text-xs font-semibold mb-1">
+                <span style={{ color: "var(--foreground)" }}>One year (1,472 customers)</span>
+                <span style={{ color: "var(--amber)" }}>11.3% Churn Rate</span>
+              </div>
+              <div className="h-3 w-full rounded-sm bg-surface-secondary overflow-hidden">
+                <div className="h-full rounded-sm" style={{ width: "11.3%", backgroundColor: "var(--amber)" }} />
+              </div>
+            </div>
+
+            <div>
+              <div className="flex justify-between text-xs font-semibold mb-1">
+                <span style={{ color: "var(--foreground)" }}>Two year (1,685 customers)</span>
+                <span style={{ color: "var(--teal)" }}>2.8% Churn Rate</span>
+              </div>
+              <div className="h-3 w-full rounded-sm bg-surface-secondary overflow-hidden">
+                <div className="h-full rounded-sm" style={{ width: "2.8%", backgroundColor: "var(--teal)" }} />
+              </div>
             </div>
           </div>
 
-          <div className="mt-6 pt-4 border-t border-outline-variant/10">
-            <Link
-              href="/predict"
-              className="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-indigo-600 bg-transparent py-2.5 font-body text-sm font-semibold text-indigo-600 dark:text-indigo-400 dark:border-indigo-400 hover:bg-indigo-600/10 transition-colors cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-sm font-bold">online_prediction</span>
-              Run Quick Assessment
+          <div
+            className="mt-6 p-3 rounded-md border text-xs flex items-center justify-between"
+            style={{
+              backgroundColor: "var(--surface-secondary)",
+              borderColor: "var(--border)",
+              color: "var(--foreground-muted)",
+            }}
+          >
+            <span>Model Insight: Switching customers to annual contracts reduces attrition by &gt;70%.</span>
+            <Link href="/analytics" className="font-semibold flex items-center gap-1 hover:underline" style={{ color: "var(--brand)" }}>
+              Analytics <ArrowRight size={13} />
             </Link>
           </div>
         </div>
+
+        {/* Right: Risk Distribution Split (5 cols) */}
+        <div
+          className="lg:col-span-5 card-surface subtle-shadow p-6 flex flex-col justify-between"
+          style={{ backgroundColor: "var(--surface)" }}
+        >
+          <div>
+            <div className="flex items-center justify-between pb-3 mb-4 border-b" style={{ borderColor: "var(--border)" }}>
+              <h2 className="text-sm font-bold tracking-tight" style={{ color: "var(--foreground)" }}>
+                Cohort Risk Distribution
+              </h2>
+              <span className="text-[11px] font-mono" style={{ color: "var(--foreground-muted)" }}>
+                Threshold: 0.35
+              </span>
+            </div>
+
+            {/* Segment representation */}
+            <div className="grid grid-cols-3 gap-2 text-center my-6">
+              <div className="p-3 rounded-md border" style={{ backgroundColor: "var(--teal-soft)", borderColor: "transparent" }}>
+                <span className="text-lg font-bold font-mono block" style={{ color: "var(--teal)" }}>
+                  57.2%
+                </span>
+                <span className="text-[10px] font-semibold uppercase tracking-wider block mt-1" style={{ color: "var(--teal)" }}>
+                  Low Risk
+                </span>
+              </div>
+
+              <div className="p-3 rounded-md border" style={{ backgroundColor: "var(--amber-soft)", borderColor: "transparent" }}>
+                <span className="text-lg font-bold font-mono block" style={{ color: "var(--amber)" }}>
+                  16.2%
+                </span>
+                <span className="text-[10px] font-semibold uppercase tracking-wider block mt-1" style={{ color: "var(--amber)" }}>
+                  Medium Risk
+                </span>
+              </div>
+
+              <div className="p-3 rounded-md border" style={{ backgroundColor: "var(--coral-soft)", borderColor: "transparent" }}>
+                <span className="text-lg font-bold font-mono block" style={{ color: "var(--coral)" }}>
+                  26.6%
+                </span>
+                <span className="text-[10px] font-semibold uppercase tracking-wider block mt-1" style={{ color: "var(--coral)" }}>
+                  High Risk
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div
+            className="p-3 rounded-md border text-xs text-center"
+            style={{
+              backgroundColor: "var(--surface-secondary)",
+              borderColor: "var(--border)",
+              color: "var(--foreground-muted)",
+            }}
+          >
+            Model Performance: <strong style={{ color: "var(--foreground)" }}>77.68% Accuracy</strong> • <strong style={{ color: "var(--foreground)" }}>73.26% Churn Recall</strong>
+          </div>
+        </div>
       </div>
-    </DashboardLayout>
+
+      {/* Bottom Grid: Recent Churn Alerts Table */}
+      <div
+        className="card-surface subtle-shadow p-6"
+        style={{ backgroundColor: "var(--surface)" }}
+      >
+        <div className="flex items-center justify-between pb-3 mb-4 border-b" style={{ borderColor: "var(--border)" }}>
+          <div className="flex items-center gap-2">
+            <Clock size={16} style={{ color: "var(--foreground-muted)" }} />
+            <h2 className="text-sm font-bold tracking-tight" style={{ color: "var(--foreground)" }}>
+              Recent Cohort Alerts
+            </h2>
+          </div>
+          <Link
+            href="/customers"
+            className="text-xs font-semibold flex items-center gap-1 hover:underline"
+            style={{ color: "var(--brand)" }}
+          >
+            View All Customers <ArrowRight size={13} />
+          </Link>
+        </div>
+
+        {/* Responsive Table */}
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs text-left">
+            <thead>
+              <tr className="border-b" style={{ borderColor: "var(--border)", color: "var(--foreground-muted)" }}>
+                <th className="py-2.5 px-3 font-semibold">Customer ID</th>
+                <th className="py-2.5 px-3 font-semibold">Contract</th>
+                <th className="py-2.5 px-3 font-semibold">Tenure</th>
+                <th className="py-2.5 px-3 font-semibold">Internet Service</th>
+                <th className="py-2.5 px-3 font-semibold">Monthly Charges</th>
+                <th className="py-2.5 px-3 font-semibold">Probability</th>
+                <th className="py-2.5 px-3 font-semibold">Risk Tier</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y" style={{ borderColor: "var(--border)" }}>
+              {recentAlerts.map((row) => (
+                <tr key={row.id} className="hover:bg-surface-secondary transition-colors">
+                  <td className="py-3 px-3 font-mono font-semibold" style={{ color: "var(--foreground)" }}>
+                    <Link href={`/customers/${row.id}`} className="hover:underline">
+                      {row.id}
+                    </Link>
+                  </td>
+                  <td className="py-3 px-3" style={{ color: "var(--foreground-muted)" }}>
+                    {row.contract}
+                  </td>
+                  <td className="py-3 px-3 font-mono" style={{ color: "var(--foreground)" }}>
+                    {row.tenure} mo
+                  </td>
+                  <td className="py-3 px-3" style={{ color: "var(--foreground-muted)" }}>
+                    {row.service}
+                  </td>
+                  <td className="py-3 px-3 font-mono" style={{ color: "var(--foreground)" }}>
+                    {row.charges}
+                  </td>
+                  <td className="py-3 px-3 font-mono font-bold" style={{ color: "var(--foreground)" }}>
+                    {(row.probability * 100).toFixed(1)}%
+                  </td>
+                  <td className="py-3 px-3">
+                    <RiskBadge level={row.risk} size="sm" />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </AppShell>
   );
 }

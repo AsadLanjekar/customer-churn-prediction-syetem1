@@ -2,142 +2,270 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
-  --color-primary: #3525cd;
-  --color-secondary: #6b38d4;
-  --color-primary-container: #4f46e5;
-  --color-secondary-container: #8455ef;
-  --color-tertiary: #005338;
-  --color-tertiary-container: #006e4b;
-  --color-background: #f8f9ff;
-  --color-on-background: #0b1c30;
-  --color-surface: #f8f9ff;
-  --color-surface-dim: #cbdbf5;
-  --color-surface-container: #e5eeff;
-  --color-surface-container-low: #eff4ff;
-  --color-surface-container-high: #dce9ff;
-  --color-surface-container-highest: #d3e4fe;
-  --color-surface-container-lowest: #ffffff;
-  --color-outline: #777587;
-  --color-outline-variant: #c7c4d8;
-  --color-on-surface: #0b1c30;
-  --color-on-surface-variant: #464555;
-  --color-inverse-surface: #213145;
-  --color-inverse-on-surface: #eaf1ff;
-  --color-error: #ba1a1a;
-  --color-error-container: #ffdad6;
-  
-  --spacing-sidebar-width: 280px;
-  --spacing-margin-desktop: 40px;
-  --spacing-margin-mobile: 16px;
-  --spacing-gutter: 24px;
-  
-  --font-headline: var(--font-manrope), sans-serif;
-  --font-body: var(--font-inter), sans-serif;
+/* ==========================================================================
+   1. AUTHORITATIVE CSS CUSTOM PROPERTIES (SINGLE SOURCE OF TRUTH)
+   ========================================================================== */
+
+:root {
+  /* Surfaces & Canvas */
+  --background: #F7F4EE;
+  --surface: #FFFFFF;
+  --surface-secondary: #F1EEE8;
+  --surface-elevated: #FFFFFF;
+
+  /* Typography & Foreground */
+  --foreground: #20242E;
+  --foreground-muted: #73706A;
+
+  /* Borders & Dividers */
+  --border: #DDD8CE;
+  --border-strong: #C8C1B5;
+
+  /* Brand / Aubergine */
+  --brand: #5B3A70;
+  --brand-hover: #4B2F5D;
+  --brand-soft: #EEE7F2;
+
+  /* Analytical Accents & Semantic Tiers */
+  --teal: #0F766E;
+  --teal-soft: #E3F1EF;
+
+  --amber: #B7791F;
+  --amber-soft: #F8EEDC;
+
+  --coral: #C65353;
+  --coral-soft: #F8E5E5;
+
+  --info: #5B3A70;
+  --success: #0F766E;
+  --warning: #B7791F;
+  --danger: #C65353;
+
+  /* Controls & Components */
+  --input-background: #FFFFFF;
+  --input-border: #DDD8CE;
+
+  --sidebar-background: #F7F4EE;
+  --header-background: #FFFFFF;
+
+  /* Data Visualization & Charts */
+  --chart-primary: #5B3A70;
+  --chart-secondary: #0F766E;
+  --chart-warning: #B7791F;
+  --chart-danger: #C65353;
+  --chart-neutral: #A8A39A;
+
+  /* Backward Compatibility Aliases */
+  --bg-app: var(--background);
+  --bg-surface: var(--surface);
+  --bg-surface-secondary: var(--surface-secondary);
+  --text-primary: var(--foreground);
+  --text-secondary: var(--foreground-muted);
+  --text-muted: var(--foreground-muted);
+  --border-subtle: var(--border);
+  --brand-primary: var(--brand);
+  --brand-active: var(--brand-hover);
+  --brand-bg-subtle: var(--brand-soft);
+  --risk-low: var(--teal);
+  --risk-low-bg: var(--teal-soft);
+  --risk-medium: var(--amber);
+  --risk-medium-bg: var(--amber-soft);
+  --risk-high: var(--coral);
+  --risk-high-bg: var(--coral-soft);
 }
 
-/* Custom Styles */
-.glass-glider {
-  position: relative;
-  transition: all 0.2s ease-in-out;
-  border: 1px solid transparent;
-}
-.glass-glider:hover, .glass-glider.active {
-  background: rgba(79, 70, 229, 0.1);
-  box-shadow: 0 0 15px rgba(79, 70, 229, 0.4), inset 0 0 10px rgba(79, 70, 229, 0.2);
-  border-color: rgba(79, 70, 229, 0.3);
+.dark {
+  /* Surfaces & Canvas */
+  --background: #17181D;
+  --surface: #202229;
+  --surface-secondary: #272A33;
+  --surface-elevated: #2D3039;
+
+  /* Typography & Foreground */
+  --foreground: #F4F1EA;
+  --foreground-muted: #A9A6A0;
+
+  /* Borders & Dividers */
+  --border: #363943;
+  --border-strong: #474B57;
+
+  /* Brand / Aubergine */
+  --brand: #8C63A8;
+  --brand-hover: #A579C1;
+  --brand-soft: #33263D;
+
+  /* Analytical Accents & Semantic Tiers */
+  --teal: #38A39A;
+  --teal-soft: #183B39;
+
+  --amber: #D29A42;
+  --amber-soft: #40321D;
+
+  --coral: #D46A6A;
+  --coral-soft: #432729;
+
+  --info: #8C63A8;
+  --success: #38A39A;
+  --warning: #D29A42;
+  --danger: #D46A6A;
+
+  /* Controls & Components */
+  --input-background: #202229;
+  --input-border: #363943;
+
+  --sidebar-background: #17181D;
+  --header-background: #202229;
+
+  /* Data Visualization & Charts */
+  --chart-primary: #8C63A8;
+  --chart-secondary: #38A39A;
+  --chart-warning: #D29A42;
+  --chart-danger: #D46A6A;
+  --chart-neutral: #686C78;
+
+  /* Backward Compatibility Aliases */
+  --bg-app: var(--background);
+  --bg-surface: var(--surface);
+  --bg-surface-secondary: var(--surface-secondary);
+  --text-primary: var(--foreground);
+  --text-secondary: var(--foreground-muted);
+  --text-muted: var(--foreground-muted);
+  --border-subtle: var(--border);
+  --brand-primary: var(--brand);
+  --brand-active: var(--brand-hover);
+  --brand-bg-subtle: var(--brand-soft);
+  --risk-low: var(--teal);
+  --risk-low-bg: var(--teal-soft);
+  --risk-medium: var(--amber);
+  --risk-medium-bg: var(--amber-soft);
+  --risk-high: var(--coral);
+  --risk-high-bg: var(--coral-soft);
 }
 
-.new-card, .premium-card, .deep-blue-card {
-  background: linear-gradient(135deg, #0d1120 0%, #3a4b8a 43%, #0d1120 100%);
-  border-radius: 1.2rem;
-  box-shadow: 0px 1rem 1.5rem -0.9rem rgba(0, 0, 0, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+/* ==========================================================================
+   2. TAILWIND CSS v4 THEME INTEGRATION
+   ========================================================================== */
+
+@theme inline {
+  --font-sans: var(--font-lato), "Lato", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-secondary: var(--surface-secondary);
+  --color-surface-elevated: var(--surface-elevated);
+
+  --color-foreground: var(--foreground);
+  --color-foreground-muted: var(--foreground-muted);
+
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-soft: var(--brand-soft);
+
+  --color-teal: var(--teal);
+  --color-teal-soft: var(--teal-soft);
+
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+
+  --color-coral: var(--coral);
+  --color-coral-soft: var(--coral-soft);
+
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+
+  --color-info: var(--info);
+  --color-input-background: var(--input-background);
+  --color-input-border: var(--input-border);
+  --color-sidebar-background: var(--sidebar-background);
+  --color-header-background: var(--header-background);
 }
 
-.chart-container {
-  border: 1px solid rgba(0, 0, 0, 0.05);
-  border-radius: 20px;
-}
-.dark .chart-container {
-  border: 1px solid rgba(255, 255, 255, 0.05);
+/* ==========================================================================
+   3. GLOBAL BASE STYLES
+   ========================================================================== */
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-.glass-panel {
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(199, 196, 216, 0.2);
-}
-.dark .glass-panel {
-  background: rgba(33, 49, 69, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+/* Form controls default inheritance */
+input, select, textarea {
+  background-color: var(--input-background);
+  border-color: var(--input-border);
+  color: var(--foreground);
 }
 
-.floating-input:focus ~ .floating-label,
-.floating-input:not(:placeholder-shown) ~ .floating-label {
-  transform: translateY(-1.5rem) scale(0.85);
-  color: #6366f1;
-}
-.dark .floating-input:focus ~ .floating-label,
-.dark .floating-input:not(:placeholder-shown) ~ .floating-label {
-  color: #c3c0ff;
+input::placeholder, textarea::placeholder {
+  color: var(--foreground-muted);
 }
 
-.glass-glider-item {
-  position: relative;
-  z-index: 1;
-  overflow: hidden;
-}
-.glass-glider-item::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(90deg, rgba(99, 102, 241, 0) 0%, rgba(99, 102, 241, 0.1) 50%, rgba(99, 102, 241, 0) 100%);
-  z-index: -1;
-  opacity: 0;
-  transform: translateX(-100%);
-  transition: all 0.5s ease;
-}
-.glass-glider-item:hover::before {
-  opacity: 1;
-  transform: translateX(100%);
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--brand);
 }
 
-.glass-glider-active {
-  background: linear-gradient(90deg, rgba(99, 102, 241, 0.2) 0%, rgba(99, 102, 241, 0.05) 100%);
-  border-left: 3px solid #6366f1;
-  box-shadow: inset 0 0 20px rgba(99, 102, 241, 0.1);
+/* ==========================================================================
+   4. REUSABLE UTILITIES & RESTRAINED SHADOWS
+   ========================================================================== */
+
+.card-surface {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
 }
 
-@keyframes gradient-shift {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-.bg-animated-gradient {
-  background-size: 200% 200%;
-  animation: gradient-shift 15s ease infinite;
+.subtle-shadow {
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
 }
 
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-.spinner {
-  animation: spin 1s linear infinite;
+/* Fallback utility classes guaranteeing zero class-miss issues */
+@layer utilities {
+  .bg-background { background-color: var(--background); }
+  .bg-surface { background-color: var(--surface); }
+  .bg-surface-secondary { background-color: var(--surface-secondary); }
+  .bg-surface-elevated { background-color: var(--surface-elevated); }
+
+  .text-foreground { color: var(--foreground); }
+  .text-foreground-muted { color: var(--foreground-muted); }
+
+  .border-border { border-color: var(--border); }
+  .border-border-strong { border-color: var(--border-strong); }
+
+  .bg-brand { background-color: var(--brand); }
+  .bg-brand-hover { background-color: var(--brand-hover); }
+  .bg-brand-soft { background-color: var(--brand-soft); }
+  .text-brand { color: var(--brand); }
+
+  .bg-teal { background-color: var(--teal); }
+  .bg-teal-soft { background-color: var(--teal-soft); }
+  .text-teal { color: var(--teal); }
+
+  .bg-amber { background-color: var(--amber); }
+  .bg-amber-soft { background-color: var(--amber-soft); }
+  .text-amber { color: var(--amber); }
+
+  .bg-coral { background-color: var(--coral); }
+  .bg-coral-soft { background-color: var(--coral-soft); }
+  .text-coral { color: var(--coral); }
+
+  .bg-success { background-color: var(--success); }
+  .text-success { color: var(--success); }
+  .bg-warning { background-color: var(--warning); }
+  .text-warning { color: var(--warning); }
+  .bg-danger { background-color: var(--danger); }
+  .text-danger { color: var(--danger); }
 }
 
-.glow-btn {
-  box-shadow: 0 0 20px rgba(79, 70, 229, 0.6);
-}
-.glow-btn:hover {
-  box-shadow: 0 0 30px rgba(79, 70, 229, 0.8);
-}
-
-/* Scrollbar customizations */
+/* Compact Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -146,9 +274,9 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(119, 117, 135, 0.3);
-  border-radius: 4px;
+  background: var(--border);
+  border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(119, 117, 135, 0.5);
+  background: var(--foreground-muted);
 }

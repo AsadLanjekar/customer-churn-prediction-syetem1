@@ -1,20 +1,18 @@
 import type { Metadata } from "next";
-import { Inter, Manrope } from "next/font/google";
+import { Lato } from "next/font/google";
 import "./globals.css";
+import { ThemeProvider } from "@/context/ThemeContext";
 
-const inter = Inter({
-  variable: "--font-inter",
+const lato = Lato({
+  weight: ["300", "400", "700", "900"],
   subsets: ["latin"],
-});
-
-const manrope = Manrope({
-  variable: "--font-manrope",
-  subsets: ["latin"],
+  variable: "--font-lato",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "ChurnAI - Enterprise Suite",
-  description: "AI-driven customer retention analytics and predictions",
+  title: "RetentionAI — Enterprise Churn Engine",
+  description: "AI-powered customer churn prediction & retention intelligence platform",
 };
 
 export default function RootLayout({
@@ -23,18 +21,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${inter.variable} ${manrope.variable} h-full antialiased`}
-    >
-      <head>
-        <link
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
-          rel="stylesheet"
-        />
-      </head>
-      <body className="min-h-full flex flex-col font-body bg-background text-on-surface dark:bg-on-background dark:text-inverse-on-surface transition-colors duration-200">
-        {children}
+    <html lang="en" className={`${lato.variable} h-full antialiased`} suppressHydrationWarning>
+      <body className="min-h-full flex flex-col font-sans transition-colors duration-150">
+        <ThemeProvider>
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   );

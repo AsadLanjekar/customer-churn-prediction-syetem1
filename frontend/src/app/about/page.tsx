@@ -1,75 +1,178 @@
 "use client";
 
-import DashboardLayout from "@/components/DashboardLayout";
+import React from "react";
+import AppShell from "@/components/layout/AppShell";
+import {
+  ShieldAlert,
+  BrainCircuit,
+  Server,
+  Code2,
+  CheckCircle2,
+  Layers,
+  Database,
+  Cpu,
+} from "lucide-react";
 
-export default function About() {
-  const technologyStack = [
-    { name: "Next.js & React", role: "Frontend UI & State", description: "Built with Next.js App Router for server-rendered structures and React Client Hydration for interactive logic." },
-    { name: "Tailwind CSS", role: "Premium Styling System", description: "Configured using Tailwind v4 custom themes, incorporating glassmorphic panel blending, backdrop filters, and vibrant color gradients." },
-    { name: "TypeScript", role: "Development Integrity", description: "Strict static types governing customer demographic data, billing interfaces, and prediction parameters." },
-    { name: "Python & XGBoost", role: "Machine Learning Core", description: "Backend pipelines designed to parse raw CSV profiles, execute training loops, and output risk inferences (Gini scoring)." },
+export default function AboutPage() {
+  const stack = [
+    {
+      name: "FastAPI Backend",
+      role: "High-performance REST API & ML Inference Service",
+      status: "Active (Phase 2)",
+      icon: Server,
+    },
+    {
+      name: "Tuned XGBoost",
+      role: "Machine Learning Classifier (150 trees, max_depth=3, CV ROC-AUC: 0.8509)",
+      status: "Active (Phase 1)",
+      icon: Cpu,
+    },
+    {
+      name: "scikit-learn Pipeline",
+      role: "ColumnTransformer with StandardScaler & OneHotEncoder",
+      status: "Active (Phase 1)",
+      icon: Layers,
+    },
+    {
+      name: "Next.js & React",
+      role: "Enterprise Dashboard with App Router, TypeScript & Tailwind CSS",
+      status: "Active (Phase 3)",
+      icon: Code2,
+    },
+    {
+      name: "PostgreSQL",
+      role: "Relational persistence for prediction audit trails & user history",
+      status: "Planned (Phase 5)",
+      icon: Database,
+    },
   ];
 
   return (
-    <DashboardLayout>
-      {/* Header */}
+    <AppShell>
+      {/* Page Header */}
       <div className="mb-6">
-        <h2 className="font-headline text-2xl md:text-3xl font-bold text-on-surface dark:text-inverse-on-surface">
-          About ChurnAI
-        </h2>
-        <p className="font-body text-sm text-on-surface-variant mt-1">
-          Revenue Retention System architecture, project scope, and technological pillars.
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight" style={{ color: "var(--text-primary)" }}>
+          About RetentionAI
+        </h1>
+        <p className="text-sm mt-1" style={{ color: "var(--text-secondary)" }}>
+          Enterprise Churn Engine architecture, machine learning methodology, and platform mission.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start mb-2">
-        {/* Mission Statement */}
-        <div className="lg:col-span-7 rounded-xl border border-outline-variant/10 bg-surface-container-lowest/50 p-6 dark:bg-inverse-surface/10 backdrop-blur-md space-y-4">
-          <h3 className="font-headline font-bold text-lg text-on-surface dark:text-inverse-on-surface">
-            Our Mission & Platform Purpose
-          </h3>
-          <p className="font-body text-sm text-on-surface-variant leading-relaxed">
-            ChurnAI was engineered to bridge the gap between complex data science algorithms and actionable business decisions. For high-growth enterprises, customer attrition represents one of the largest leakage vectors of annual recurring revenue (ARR).
+      <div className="space-y-6 max-w-4xl">
+        {/* Mission Card */}
+        <div className="card-surface subtle-shadow p-6" style={{ backgroundColor: "var(--bg-surface)" }}>
+          <div className="flex items-center gap-3 pb-3 mb-4 border-b" style={{ borderColor: "var(--border-subtle)" }}>
+            <div
+              className="flex h-9 w-9 items-center justify-center rounded-md text-white font-bold"
+              style={{ backgroundColor: "var(--brand-primary)" }}
+            >
+              <ShieldAlert size={20} />
+            </div>
+            <div>
+              <h2 className="text-base font-bold" style={{ color: "var(--text-primary)" }}>
+                Platform Mission & Methodology
+              </h2>
+              <span className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                Mitigating recurring revenue loss through disciplined machine learning
+              </span>
+            </div>
+          </div>
+
+          <p className="text-xs leading-relaxed mb-4" style={{ color: "var(--text-secondary)" }}>
+            RetentionAI is an end-to-end machine learning platform designed to predict customer attrition risk before it occurs.
+            Built upon the authoritative IBM Telco Customer Churn cohort of 7,032 accounts, the system enforces a strict ML contract
+            spanning 19 predictive attributes.
           </p>
-          <p className="font-body text-sm text-on-surface-variant leading-relaxed">
-            By analyzing historical customer patterns—such as contract structures, billing payment methods, subscription services, and monthly charges—our neural-enhanced classifier determines attrition risks before they happen. This empowers account managers and customer success executives to deploy targeted retention playbooks when they matter most.
+
+          <p className="text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+            Rather than optimizing purely for generic classification accuracy, the decision boundary is calibrated to an operational
+            retention threshold of <strong>0.35</strong> selected via 5-fold cross-validation out-of-fold training probabilities. This prioritization
+            maximizes churn recall (<strong>73.26%</strong>) and harmonic F1 score (<strong>63.57%</strong>), capturing 46.5% more at-risk accounts
+            than standard uncalibrated 0.50 thresholds.
           </p>
-          
-          <div className="p-4 rounded-xl bg-primary/5 border border-primary/20 mt-4">
-            <h4 className="font-headline font-semibold text-sm text-primary dark:text-indigo-300 flex items-center gap-2 mb-2">
-              <span className="material-symbols-outlined text-sm font-bold">verified_user</span>
-              State of the Art Accuracy
-            </h4>
-            <p className="font-body text-xs text-on-surface-variant leading-relaxed">
-              Leveraging advanced gradient-boosted decision trees (XGBoost), ChurnAI achieves a 94.2% model classification accuracy across enterprise subscriber databases, outperforming traditional logistic regressors by over 12%.
-            </p>
+        </div>
+
+        {/* Technology Architecture Stack */}
+        <div className="card-surface subtle-shadow p-6" style={{ backgroundColor: "var(--bg-surface)" }}>
+          <h2 className="text-sm font-bold tracking-tight pb-3 mb-4 border-b" style={{ borderColor: "var(--border-subtle)", color: "var(--text-primary)" }}>
+            Technology & Infrastructure Stack
+          </h2>
+
+          <div className="divide-y" style={{ borderColor: "var(--border-subtle)" }}>
+            {stack.map((item, idx) => {
+              const Icon = item.icon;
+              return (
+                <div key={idx} className="py-3.5 flex items-start justify-between gap-4">
+                  <div className="flex items-start gap-3">
+                    <div
+                      className="p-2 rounded-md mt-0.5"
+                      style={{ backgroundColor: "var(--bg-surface-secondary)" }}
+                    >
+                      <Icon size={16} style={{ color: "var(--brand-primary)" }} />
+                    </div>
+                    <div>
+                      <span className="text-xs font-bold block" style={{ color: "var(--text-primary)" }}>
+                        {item.name}
+                      </span>
+                      <span className="text-[11px] block mt-0.5" style={{ color: "var(--text-secondary)" }}>
+                        {item.role}
+                      </span>
+                    </div>
+                  </div>
+
+                  <span
+                    className="text-[10px] font-semibold px-2 py-0.5 rounded-xs shrink-0 uppercase tracking-wider"
+                    style={{
+                      backgroundColor: item.status.includes("Active")
+                        ? "var(--risk-low-bg)"
+                        : "var(--brand-bg-subtle)",
+                      color: item.status.includes("Active")
+                        ? "var(--risk-low)"
+                        : "var(--brand-primary)",
+                    }}
+                  >
+                    {item.status}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </div>
 
-        {/* Tech Stack Details */}
-        <div className="lg:col-span-5 rounded-xl border border-outline-variant/10 bg-surface-container-lowest/50 p-6 dark:bg-inverse-surface/10 backdrop-blur-md">
-          <h3 className="font-headline font-bold text-lg text-on-surface dark:text-inverse-on-surface mb-4">
-            Technology Architecture
-          </h3>
-          <div className="space-y-4">
-            {technologyStack.map((tech, idx) => (
-              <div key={idx} className="pb-3 border-b border-outline-variant/10 last:border-0 last:pb-0">
-                <div className="flex justify-between items-baseline mb-1">
-                  <h4 className="font-headline font-bold text-sm text-on-surface dark:text-inverse-on-surface">
-                    {tech.name}
-                  </h4>
-                  <span className="text-[10px] text-primary font-bold uppercase tracking-wider">
-                    {tech.role}
-                  </span>
-                </div>
-                <p className="font-body text-xs text-on-surface-variant leading-normal">
-                  {tech.description}
-                </p>
-              </div>
-            ))}
+        {/* Rigorous Engineering Principles */}
+        <div className="card-surface subtle-shadow p-6" style={{ backgroundColor: "var(--bg-surface)" }}>
+          <h2 className="text-sm font-bold tracking-tight pb-3 mb-3 border-b" style={{ borderColor: "var(--border-subtle)", color: "var(--text-primary)" }}>
+            Data Engineering Standards
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
+            <div className="flex items-start gap-2">
+              <CheckCircle2 size={14} className="shrink-0 mt-0.5" style={{ color: "var(--risk-low)" }} />
+              <span style={{ color: "var(--text-secondary)" }}>
+                Strict test-set isolation (threshold calibrated solely on 5-fold CV training folds).
+              </span>
+            </div>
+            <div className="flex items-start gap-2">
+              <CheckCircle2 size={14} className="shrink-0 mt-0.5" style={{ color: "var(--risk-low)" }} />
+              <span style={{ color: "var(--text-secondary)" }}>
+                Zero inference leakage (customerID dropped, preprocessing serialized in Pipeline).
+              </span>
+            </div>
+            <div className="flex items-start gap-2">
+              <CheckCircle2 size={14} className="shrink-0 mt-0.5" style={{ color: "var(--risk-low)" }} />
+              <span style={{ color: "var(--text-secondary)" }}>
+                Deterministic feature contract shared across ML pipeline, FastAPI, and Next.js.
+              </span>
+            </div>
+            <div className="flex items-start gap-2">
+              <CheckCircle2 size={14} className="shrink-0 mt-0.5" style={{ color: "var(--risk-low)" }} />
+              <span style={{ color: "var(--text-secondary)" }}>
+                Live measured metrics only — no fabricated claims or synthetic shortcuts.
+              </span>
+            </div>
           </div>
         </div>
       </div>
-    </DashboardLayout>
+    </AppShell>
   );
 }

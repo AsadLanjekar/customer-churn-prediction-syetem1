@@ -1,481 +1,870 @@
 "use client";
 
-import { useState } from "react";
-import DashboardLayout from "@/components/DashboardLayout";
+import React, { useState } from "react";
+import AppShell from "@/components/layout/AppShell";
+import RiskBadge from "@/components/ui/RiskBadge";
+import ProbabilityMeter from "@/components/ui/ProbabilityMeter";
+import { CustomerInput, PredictionResponse } from "@/types";
+import { apiService, ApiError } from "@/services/api";
+import { validateCustomerInput } from "@/services/validation";
+import {
+  BrainCircuit,
+  RotateCcw,
+  AlertTriangle,
+  CheckCircle2,
+  Cpu,
+  Layers,
+  Sparkles,
+} from "lucide-react";
 
-export default function PredictCustomer() {
-  const [formData, setFormData] = useState({
-    age: "",
-    gender: "Female",
-    seniorCitizen: "No",
-    partner: "No",
-    dependents: "No",
-    tenure: "",
-    contract: "Month-to-month",
-    paperlessBilling: "Yes",
-    paymentMethod: "Electronic check",
-    phoneService: "Yes",
-    multipleLines: "No",
-    internetService: "Fiber optic",
-    onlineSecurity: "No",
-    onlineBackup: "No",
-    deviceProtection: "No",
-    techSupport: "No",
-    streamingTv: "No",
-    streamingMovies: "No",
-    monthlyCharges: "",
-    totalCharges: "",
-  });
+const INITIAL_FORM: CustomerInput = {
+  // 01 Customer Profile
+  gender: "Female",
+  SeniorCitizen: 0,
+  Partner: "No",
+  Dependents: "No",
+  tenure: 12,
 
-  const [isPredicting, setIsPredicting] = useState(false);
-  const [predictionStep, setPredictionStep] = useState(0);
-  const [predictionResult, setPredictionResult] = useState<null | {
-    probability: number;
-    riskLevel: "High" | "Medium" | "Low";
-    drivers: string[];
-    recommendations: string[];
-  }>(null);
+  // 02 Subscribed Services
+  PhoneService: "Yes",
+  MultipleLines: "No",
+  InternetService: "Fiber optic",
+  OnlineSecurity: "No",
+  OnlineBackup: "No",
+  DeviceProtection: "No",
+  TechSupport: "No",
+  StreamingTV: "Yes",
+  StreamingMovies: "No",
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    setFormData({
-      ...formData,
-      [e.target.id]: e.target.value,
+  // 03 Billing & Contract
+  Contract: "Month-to-month",
+  PaperlessBilling: "Yes",
+  PaymentMethod: "Electronic check",
+  MonthlyCharges: 79.85,
+  TotalCharges: 958.20,
+};
+
+export default function PredictionPage() {
+  const [formData, setFormData] = useState<CustomerInput>(INITIAL_FORM);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof CustomerInput, string>>>({});
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<PredictionResponse | null>(null);
+
+  const handleInputChange = (field: keyof CustomerInput, value: unknown) => {
+    // Clear error for this field on edit
+    if (fieldErrors[field]) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+    }
+
+    setFormData((prev) => {
+      const updated = { ...prev, [field]: value };
+
+      // Auto-compute TotalCharges when tenure or MonthlyCharges changes if valid
+      if (field === "tenure" || field === "MonthlyCharges") {
+        const t = field === "tenure" ? Number(value) : prev.tenure;
+        const m = field === "MonthlyCharges" ? Number(value) : prev.MonthlyCharges;
+        if (!isNaN(t) && !isNaN(m) && t > 0 && m > 0) {
+          updated.TotalCharges = Math.round(t * m * 100) / 100;
+        }
+      }
+      return updated;
     });
   };
 
-  const handlePredict = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsPredicting(true);
-    setPredictionStep(1);
+    if (loading) return; // Prevent concurrent duplicate submissions
 
-    // Simulated multi-step AI calculation
-    setTimeout(() => {
-      setPredictionStep(2);
-      setTimeout(() => {
-        setPredictionStep(3);
-        setTimeout(() => {
-          // Calculate churn risk score using real inputs
-          let score = 20; // base score
+    setError(null);
 
-          const drivers: string[] = [];
-          const recommendations: string[] = [];
+    // 1. Client-Side Validation
+    const valResult = validateCustomerInput(formData);
+    if (!valResult.isValid) {
+      setFieldErrors(valResult.errors);
+      setError("Please correct the highlighted customer information.");
+      return;
+    }
 
-          // 1. Contract Type
-          if (formData.contract === "Month-to-month") {
-            score += 30;
-            drivers.push("Month-to-month contract type (+30% risk)");
-            recommendations.push("Offer a 1-year contract migration discount (save 15%).");
-          } else if (formData.contract === "Two year") {
-            score -= 20;
-            drivers.push("Long-term 2-year contract lock-in (-20% risk)");
-          }
+    setFieldErrors({});
+    setLoading(true);
 
-          // 2. Internet Service
-          if (formData.internetService === "Fiber optic") {
-            score += 15;
-            drivers.push("Fiber Optic service category (+15% risk)");
-            recommendations.push("Schedule a network quality check-in call with support.");
-          } else if (formData.internetService === "No") {
-            score -= 15;
-            drivers.push("No internet plan (Phone-only profile) (-15% risk)");
-          }
+    try {
+      // 2. Strict Payload Construction (EXACTLY 19 features, cast numbers)
+      const payload: CustomerInput = {
+        tenure: Math.round(Number(formData.tenure)),
+        MonthlyCharges: Number(Number(formData.MonthlyCharges).toFixed(2)),
+        TotalCharges: Number(Number(formData.TotalCharges).toFixed(2)),
+        gender: formData.gender,
+        SeniorCitizen: (Number(formData.SeniorCitizen) === 1 ? 1 : 0) as 0 | 1,
+        Partner: formData.Partner,
+        Dependents: formData.Dependents,
+        PhoneService: formData.PhoneService,
+        MultipleLines: formData.MultipleLines,
+        InternetService: formData.InternetService,
+        OnlineSecurity: formData.OnlineSecurity,
+        OnlineBackup: formData.OnlineBackup,
+        DeviceProtection: formData.DeviceProtection,
+        TechSupport: formData.TechSupport,
+        StreamingTV: formData.StreamingTV,
+        StreamingMovies: formData.StreamingMovies,
+        Contract: formData.Contract,
+        PaperlessBilling: formData.PaperlessBilling,
+        PaymentMethod: formData.PaymentMethod,
+      };
 
-          // 3. Tech Support
-          if (formData.techSupport === "No" && formData.internetService !== "No") {
-            score += 10;
-            drivers.push("No dedicated tech support service (+10% risk)");
-            recommendations.push("Pitch complimentary 3-month trial of Premium Tech Support.");
-          } else if (formData.techSupport === "Yes") {
-            score -= 5;
-          }
-
-          // 4. Tenure
-          const tenureVal = parseInt(formData.tenure) || 12;
-          if (tenureVal <= 6) {
-            score += 20;
-            drivers.push(`Critical early lifecycle phase: ${tenureVal} months tenure (+20% risk)`);
-            recommendations.push("Enroll in New Customer onboarding retention pathway.");
-          } else if (tenureVal >= 48) {
-            score -= 15;
-            drivers.push(`Established brand loyalty: ${tenureVal} months tenure (-15% risk)`);
-          }
-
-          // 5. Monthly Charges
-          const monthlyChargesVal = parseFloat(formData.monthlyCharges) || 50;
-          if (monthlyChargesVal > 85) {
-            score += 15;
-            drivers.push(`High billing threshold: $${monthlyChargesVal}/mo charges (+15% risk)`);
-            recommendations.push("Audit account for unused line features to down-sell bundle.");
-          } else if (monthlyChargesVal < 30) {
-            score -= 10;
-          }
-
-          // Bound score
-          score = Math.max(5, Math.min(98, score));
-
-          let riskLevel: "High" | "Medium" | "Low" = "Low";
-          if (score >= 65) {
-            riskLevel = "High";
-          } else if (score >= 35) {
-            riskLevel = "Medium";
-          }
-
-          if (recommendations.length === 0) {
-            recommendations.push("Maintain standard account communication cycles.");
-          }
-
-          setPredictionResult({
-            probability: score,
-            riskLevel,
-            drivers,
-            recommendations,
+      // 3. API Execution via Typed Service
+      const res = await apiService.predictChurn(payload);
+      setResult(res);
+    } catch (err: unknown) {
+      if (err instanceof ApiError) {
+        setError(err.message);
+        if (err.validationErrors && err.validationErrors.length > 0) {
+          const mapped: Partial<Record<keyof CustomerInput, string>> = {};
+          err.validationErrors.forEach((ve) => {
+            const parts = ve.field.split("->").map((p) => p.trim());
+            const fieldName = (parts[parts.length - 1] || ve.field) as keyof CustomerInput;
+            mapped[fieldName] = ve.message;
           });
-          setIsPredicting(false);
-          setPredictionStep(0);
-        }, 800);
-      }, 800);
-    }, 800);
-  };
-
-  const getPredictionStepText = () => {
-    switch (predictionStep) {
-      case 1:
-        return "Initializing neural network weights...";
-      case 2:
-        return "Parsing demographic & contract vectors...";
-      case 3:
-        return "Running churn prediction inference...";
-      default:
-        return "Processing...";
+          setFieldErrors(mapped);
+        }
+      } else {
+        setError("An unexpected client error occurred. Please try again.");
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
+  const handleReset = () => {
+    if (loading) return;
+    setFormData(INITIAL_FORM);
+    setFieldErrors({});
+    setResult(null);
+    setError(null);
+  };
+
   return (
-    <DashboardLayout>
-      <div className="mb-6">
-        <h2 className="font-headline text-2xl md:text-3xl font-bold text-on-surface dark:text-inverse-on-surface">
-          Predict Customer Churn
-        </h2>
-        <p className="font-body text-sm text-on-surface-variant mt-1">
-          Input customer metrics below to generate an AI-driven churn risk analysis.
-        </p>
+    <AppShell>
+      {/* Page Header */}
+      <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight" style={{ color: "var(--foreground)" }}>
+            Prediction Engine
+          </h1>
+          <p className="text-sm mt-1" style={{ color: "var(--foreground-muted)" }}>
+            Execute real-time customer attrition risk assessments using the tuned XGBoost model.
+          </p>
+        </div>
+
+        {/* Quick info chip */}
+        <div
+          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md border text-xs font-semibold self-start"
+          style={{
+            backgroundColor: "var(--surface)",
+            borderColor: "var(--border)",
+            color: "var(--foreground-muted)",
+          }}
+        >
+          <Cpu size={14} style={{ color: "var(--brand)" }} />
+          <span>
+            Decision Threshold: <strong style={{ color: "var(--foreground)" }}>0.35</strong>
+          </span>
+        </div>
       </div>
 
+      {/* Grid: Left Form (7 cols), Right Results & Telemetry (5 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Form Container */}
-        <div className="lg:col-span-7 rounded-xl border border-outline-variant/10 bg-surface-container-lowest/50 p-6 dark:bg-inverse-surface/10 backdrop-blur-md">
-          {isPredicting ? (
-            <div className="flex flex-col items-center justify-center py-20 text-center">
-              <span className="material-symbols-outlined text-[64px] text-primary spinner mb-6">
-                progress_activity
-              </span>
-              <h3 className="font-headline font-bold text-lg text-on-surface dark:text-inverse-on-surface mb-2">
-                Running Analysis
-              </h3>
-              <p className="font-body text-sm text-on-surface-variant">
-                {getPredictionStepText()}
-              </p>
-            </div>
-          ) : (
-            <form onSubmit={handlePredict} className="space-y-6">
-              {/* Demographics */}
-              <div>
-                <h3 className="font-headline font-semibold text-sm text-primary dark:text-indigo-300 uppercase tracking-wider mb-4 border-b border-outline-variant/15 pb-2">
-                  Demographics & Profile
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-on-surface-variant mb-1" htmlFor="age">
-                      Age
-                    </label>
-                    <input
-                      type="number"
-                      id="age"
-                      value={formData.age}
-                      onChange={handleChange}
-                      required
-                      placeholder="e.g. 42"
-                      className="w-full rounded-lg border border-outline-variant/30 bg-surface-container-low px-3 py-2 text-sm text-on-surface dark:bg-inverse-surface dark:text-inverse-on-surface focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-on-surface-variant mb-1" htmlFor="gender">
-                      Gender
-                    </label>
-                    <select
-                      id="gender"
-                      value={formData.gender}
-                      onChange={handleChange}
-                      className="w-full rounded-lg border border-outline-variant/30 bg-surface-container-low px-3 py-2 text-sm text-on-surface dark:bg-inverse-surface dark:text-inverse-on-surface focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400"
-                    >
-                      <option>Male</option>
-                      <option>Female</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-on-surface-variant mb-1" htmlFor="seniorCitizen">
-                      Senior Citizen
-                    </label>
-                    <select
-                      id="seniorCitizen"
-                      value={formData.seniorCitizen}
-                      onChange={handleChange}
-                      className="w-full rounded-lg border border-outline-variant/30 bg-surface-container-low px-3 py-2 text-sm text-on-surface dark:bg-inverse-surface dark:text-inverse-on-surface focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400"
-                    >
-                      <option>No</option>
-                      <option>Yes</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-on-surface-variant mb-1" htmlFor="partner">
-                      Has Partner / Spouse
-                    </label>
-                    <select
-                      id="partner"
-                      value={formData.partner}
-                      onChange={handleChange}
-                      className="w-full rounded-lg border border-outline-variant/30 bg-surface-container-low px-3 py-2 text-sm text-on-surface dark:bg-inverse-surface dark:text-inverse-on-surface focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400"
-                    >
-                      <option>No</option>
-                      <option>Yes</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              {/* Service Subscriptions */}
-              <div>
-                <h3 className="font-headline font-semibold text-sm text-primary dark:text-indigo-300 uppercase tracking-wider mb-4 border-b border-outline-variant/15 pb-2">
-                  Service Subscriptions
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-on-surface-variant mb-1" htmlFor="internetService">
-                      Internet Service
-                    </label>
-                    <select
-                      id="internetService"
-                      value={formData.internetService}
-                      onChange={handleChange}
-                      className="w-full rounded-lg border border-outline-variant/30 bg-surface-container-low px-3 py-2 text-sm text-on-surface dark:bg-inverse-surface dark:text-inverse-on-surface focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400"
-                    >
-                      <option>Fiber optic</option>
-                      <option>DSL</option>
-                      <option>No</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-on-surface-variant mb-1" htmlFor="techSupport">
-                      Premium Tech Support
-                    </label>
-                    <select
-                      id="techSupport"
-                      value={formData.techSupport}
-                      onChange={handleChange}
-                      disabled={formData.internetService === "No"}
-                      className="w-full rounded-lg border border-outline-variant/30 bg-surface-container-low px-3 py-2 text-sm text-on-surface dark:bg-inverse-surface dark:text-inverse-on-surface focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400 disabled:opacity-50"
-                    >
-                      <option>No</option>
-                      <option>Yes</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-on-surface-variant mb-1" htmlFor="onlineSecurity">
-                      Online Security Add-on
-                    </label>
-                    <select
-                      id="onlineSecurity"
-                      value={formData.onlineSecurity}
-                      onChange={handleChange}
-                      disabled={formData.internetService === "No"}
-                      className="w-full rounded-lg border border-outline-variant/30 bg-surface-container-low px-3 py-2 text-sm text-on-surface dark:bg-inverse-surface dark:text-inverse-on-surface focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400 disabled:opacity-50"
-                    >
-                      <option>No</option>
-                      <option>Yes</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-on-surface-variant mb-1" htmlFor="onlineBackup">
-                      Online Cloud Backup
-                    </label>
-                    <select
-                      id="onlineBackup"
-                      value={formData.onlineBackup}
-                      onChange={handleChange}
-                      disabled={formData.internetService === "No"}
-                      className="w-full rounded-lg border border-outline-variant/30 bg-surface-container-low px-3 py-2 text-sm text-on-surface dark:bg-inverse-surface dark:text-inverse-on-surface focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400 disabled:opacity-50"
-                    >
-                      <option>No</option>
-                      <option>Yes</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              {/* Billing & Contract */}
-              <div>
-                <h3 className="font-headline font-semibold text-sm text-primary dark:text-indigo-300 uppercase tracking-wider mb-4 border-b border-outline-variant/15 pb-2">
-                  Account & Financials
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-on-surface-variant mb-1" htmlFor="tenure">
-                      Tenure (Months)
-                    </label>
-                    <input
-                      type="number"
-                      id="tenure"
-                      value={formData.tenure}
-                      onChange={handleChange}
-                      required
-                      placeholder="e.g. 18"
-                      className="w-full rounded-lg border border-outline-variant/30 bg-surface-container-low px-3 py-2 text-sm text-on-surface dark:bg-inverse-surface dark:text-inverse-on-surface focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-on-surface-variant mb-1" htmlFor="contract">
-                      Contract Type
-                    </label>
-                    <select
-                      id="contract"
-                      value={formData.contract}
-                      onChange={handleChange}
-                      className="w-full rounded-lg border border-outline-variant/30 bg-surface-container-low px-3 py-2 text-sm text-on-surface dark:bg-inverse-surface dark:text-inverse-on-surface focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400"
-                    >
-                      <option>Month-to-month</option>
-                      <option>One year</option>
-                      <option>Two year</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-on-surface-variant mb-1" htmlFor="monthlyCharges">
-                      Monthly Charges ($)
-                    </label>
-                    <input
-                      type="number"
-                      id="monthlyCharges"
-                      step="0.01"
-                      value={formData.monthlyCharges}
-                      onChange={handleChange}
-                      required
-                      placeholder="e.g. 79.99"
-                      className="w-full rounded-lg border border-outline-variant/30 bg-surface-container-low px-3 py-2 text-sm text-on-surface dark:bg-inverse-surface dark:text-inverse-on-surface focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-on-surface-variant mb-1" htmlFor="paymentMethod">
-                      Payment Method
-                    </label>
-                    <select
-                      id="paymentMethod"
-                      value={formData.paymentMethod}
-                      onChange={handleChange}
-                      className="w-full rounded-lg border border-outline-variant/30 bg-surface-container-low px-3 py-2 text-sm text-on-surface dark:bg-inverse-surface dark:text-inverse-on-surface focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400"
-                    >
-                      <option>Electronic check</option>
-                      <option>Mailed check</option>
-                      <option>Bank transfer (automatic)</option>
-                      <option>Credit card (automatic)</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              {/* Submit Button */}
-              <div className="pt-4">
-                <button
-                  type="submit"
-                  className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg py-3 font-body text-sm font-bold shadow-[0_0_20px_rgba(99,102,241,0.4)] hover:shadow-[0_0_25px_rgba(99,102,241,0.6)] hover:-translate-y-0.5 transition-all cursor-pointer"
+        <div
+          className="lg:col-span-7 card-surface subtle-shadow p-6"
+          style={{ backgroundColor: "var(--surface)" }}
+        >
+          <form onSubmit={handleSubmit} className="space-y-8">
+            {/* SECTION 01: Customer Profile */}
+            <div>
+              <div className="flex items-center gap-2 pb-3 mb-4 border-b" style={{ borderColor: "var(--border)" }}>
+                <span
+                  className="flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-white"
+                  style={{ backgroundColor: "var(--brand)" }}
                 >
-                  Predict Retention Risk
-                </button>
+                  1
+                </span>
+                <h2 className="text-sm font-bold tracking-wide uppercase" style={{ color: "var(--foreground)" }}>
+                  01 Customer Profile
+                </h2>
               </div>
-            </form>
-          )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                <div>
+                  <label className="block font-semibold mb-1" style={{ color: "var(--foreground-muted)" }}>
+                    Account Tenure (1 - 72 Months)
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="72"
+                    required
+                    disabled={loading}
+                    value={formData.tenure}
+                    onChange={(e) => handleInputChange("tenure", e.target.value)}
+                    className="w-full px-3 py-2 rounded-md border text-xs focus:outline-none disabled:opacity-50"
+                    style={{
+                      backgroundColor: "var(--surface-secondary)",
+                      borderColor: fieldErrors.tenure ? "var(--coral)" : "var(--border)",
+                      color: "var(--foreground)",
+                    }}
+                  />
+                  {fieldErrors.tenure ? (
+                    <span className="text-[10px] mt-0.5 block font-semibold" style={{ color: "var(--coral)" }}>
+                      {fieldErrors.tenure}
+                    </span>
+                  ) : (
+                    <span className="text-[10px] mt-0.5 block" style={{ color: "var(--foreground-muted)" }}>
+                      Months account has been active
+                    </span>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block font-semibold mb-1" style={{ color: "var(--foreground-muted)" }}>
+                    Gender
+                  </label>
+                  <select
+                    disabled={loading}
+                    value={formData.gender}
+                    onChange={(e) => handleInputChange("gender", e.target.value)}
+                    className="w-full px-3 py-2 rounded-md border text-xs focus:outline-none cursor-pointer disabled:opacity-50"
+                    style={{
+                      backgroundColor: "var(--surface-secondary)",
+                      borderColor: fieldErrors.gender ? "var(--coral)" : "var(--border)",
+                      color: "var(--foreground)",
+                    }}
+                  >
+                    <option value="Female">Female</option>
+                    <option value="Male">Male</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-semibold mb-1" style={{ color: "var(--foreground-muted)" }}>
+                    Senior Citizen Status
+                  </label>
+                  <select
+                    disabled={loading}
+                    value={formData.SeniorCitizen}
+                    onChange={(e) => handleInputChange("SeniorCitizen", Number(e.target.value) as 0 | 1)}
+                    className="w-full px-3 py-2 rounded-md border text-xs focus:outline-none cursor-pointer disabled:opacity-50"
+                    style={{
+                      backgroundColor: "var(--surface-secondary)",
+                      borderColor: fieldErrors.SeniorCitizen ? "var(--coral)" : "var(--border)",
+                      color: "var(--foreground)",
+                    }}
+                  >
+                    <option value={0}>0 — Non-Senior Citizen</option>
+                    <option value={1}>1 — Senior Citizen</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-semibold mb-1" style={{ color: "var(--foreground-muted)" }}>
+                    Has Partner
+                  </label>
+                  <select
+                    disabled={loading}
+                    value={formData.Partner}
+                    onChange={(e) => handleInputChange("Partner", e.target.value)}
+                    className="w-full px-3 py-2 rounded-md border text-xs focus:outline-none cursor-pointer disabled:opacity-50"
+                    style={{
+                      backgroundColor: "var(--surface-secondary)",
+                      borderColor: fieldErrors.Partner ? "var(--coral)" : "var(--border)",
+                      color: "var(--foreground)",
+                    }}
+                  >
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                  </select>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block font-semibold mb-1" style={{ color: "var(--foreground-muted)" }}>
+                    Has Dependents
+                  </label>
+                  <select
+                    disabled={loading}
+                    value={formData.Dependents}
+                    onChange={(e) => handleInputChange("Dependents", e.target.value)}
+                    className="w-full px-3 py-2 rounded-md border text-xs focus:outline-none cursor-pointer disabled:opacity-50"
+                    style={{
+                      backgroundColor: "var(--surface-secondary)",
+                      borderColor: fieldErrors.Dependents ? "var(--coral)" : "var(--border)",
+                      color: "var(--foreground)",
+                    }}
+                  >
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* SECTION 02: Subscribed Services */}
+            <div>
+              <div className="flex items-center gap-2 pb-3 mb-4 border-b" style={{ borderColor: "var(--border)" }}>
+                <span
+                  className="flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-white"
+                  style={{ backgroundColor: "var(--brand)" }}
+                >
+                  2
+                </span>
+                <h2 className="text-sm font-bold tracking-wide uppercase" style={{ color: "var(--foreground)" }}>
+                  02 Subscribed Services
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                <div>
+                  <label className="block font-semibold mb-1" style={{ color: "var(--foreground-muted)" }}>
+                    Phone Service
+                  </label>
+                  <select
+                    disabled={loading}
+                    value={formData.PhoneService}
+                    onChange={(e) => handleInputChange("PhoneService", e.target.value)}
+                    className="w-full px-3 py-2 rounded-md border text-xs focus:outline-none cursor-pointer disabled:opacity-50"
+                    style={{
+                      backgroundColor: "var(--surface-secondary)",
+                      borderColor: fieldErrors.PhoneService ? "var(--coral)" : "var(--border)",
+                      color: "var(--foreground)",
+                    }}
+                  >
+                    <option value="Yes">Yes</option>
+                    <option value="No">No</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-semibold mb-1" style={{ color: "var(--foreground-muted)" }}>
+                    Multiple Lines
+                  </label>
+                  <select
+                    disabled={loading}
+                    value={formData.MultipleLines}
+                    onChange={(e) => handleInputChange("MultipleLines", e.target.value)}
+                    className="w-full px-3 py-2 rounded-md border text-xs focus:outline-none cursor-pointer disabled:opacity-50"
+                    style={{
+                      backgroundColor: "var(--surface-secondary)",
+                      borderColor: fieldErrors.MultipleLines ? "var(--coral)" : "var(--border)",
+                      color: "var(--foreground)",
+                    }}
+                  >
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                    <option value="No phone service">No phone service</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-semibold mb-1" style={{ color: "var(--foreground-muted)" }}>
+                    Internet Service Tier
+                  </label>
+                  <select
+                    disabled={loading}
+                    value={formData.InternetService}
+                    onChange={(e) => handleInputChange("InternetService", e.target.value)}
+                    className="w-full px-3 py-2 rounded-md border text-xs focus:outline-none cursor-pointer disabled:opacity-50"
+                    style={{
+                      backgroundColor: "var(--surface-secondary)",
+                      borderColor: fieldErrors.InternetService ? "var(--coral)" : "var(--border)",
+                      color: "var(--foreground)",
+                    }}
+                  >
+                    <option value="Fiber optic">Fiber optic (High Bandwidth)</option>
+                    <option value="DSL">DSL (Standard)</option>
+                    <option value="No">No Internet Service</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-semibold mb-1" style={{ color: "var(--foreground-muted)" }}>
+                    Online Security Add-on
+                  </label>
+                  <select
+                    disabled={loading}
+                    value={formData.OnlineSecurity}
+                    onChange={(e) => handleInputChange("OnlineSecurity", e.target.value)}
+                    className="w-full px-3 py-2 rounded-md border text-xs focus:outline-none cursor-pointer disabled:opacity-50"
+                    style={{
+                      backgroundColor: "var(--surface-secondary)",
+                      borderColor: fieldErrors.OnlineSecurity ? "var(--coral)" : "var(--border)",
+                      color: "var(--foreground)",
+                    }}
+                  >
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                    <option value="No internet service">No internet service</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-semibold mb-1" style={{ color: "var(--foreground-muted)" }}>
+                    Online Backup Add-on
+                  </label>
+                  <select
+                    disabled={loading}
+                    value={formData.OnlineBackup}
+                    onChange={(e) => handleInputChange("OnlineBackup", e.target.value)}
+                    className="w-full px-3 py-2 rounded-md border text-xs focus:outline-none cursor-pointer disabled:opacity-50"
+                    style={{
+                      backgroundColor: "var(--surface-secondary)",
+                      borderColor: fieldErrors.OnlineBackup ? "var(--coral)" : "var(--border)",
+                      color: "var(--foreground)",
+                    }}
+                  >
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                    <option value="No internet service">No internet service</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-semibold mb-1" style={{ color: "var(--foreground-muted)" }}>
+                    Device Protection Add-on
+                  </label>
+                  <select
+                    disabled={loading}
+                    value={formData.DeviceProtection}
+                    onChange={(e) => handleInputChange("DeviceProtection", e.target.value)}
+                    className="w-full px-3 py-2 rounded-md border text-xs focus:outline-none cursor-pointer disabled:opacity-50"
+                    style={{
+                      backgroundColor: "var(--surface-secondary)",
+                      borderColor: fieldErrors.DeviceProtection ? "var(--coral)" : "var(--border)",
+                      color: "var(--foreground)",
+                    }}
+                  >
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                    <option value="No internet service">No internet service</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-semibold mb-1" style={{ color: "var(--foreground-muted)" }}>
+                    Tech Support Add-on
+                  </label>
+                  <select
+                    disabled={loading}
+                    value={formData.TechSupport}
+                    onChange={(e) => handleInputChange("TechSupport", e.target.value)}
+                    className="w-full px-3 py-2 rounded-md border text-xs focus:outline-none cursor-pointer disabled:opacity-50"
+                    style={{
+                      backgroundColor: "var(--surface-secondary)",
+                      borderColor: fieldErrors.TechSupport ? "var(--coral)" : "var(--border)",
+                      color: "var(--foreground)",
+                    }}
+                  >
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                    <option value="No internet service">No internet service</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-semibold mb-1" style={{ color: "var(--foreground-muted)" }}>
+                    Streaming TV Service
+                  </label>
+                  <select
+                    disabled={loading}
+                    value={formData.StreamingTV}
+                    onChange={(e) => handleInputChange("StreamingTV", e.target.value)}
+                    className="w-full px-3 py-2 rounded-md border text-xs focus:outline-none cursor-pointer disabled:opacity-50"
+                    style={{
+                      backgroundColor: "var(--surface-secondary)",
+                      borderColor: fieldErrors.StreamingTV ? "var(--coral)" : "var(--border)",
+                      color: "var(--foreground)",
+                    }}
+                  >
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                    <option value="No internet service">No internet service</option>
+                  </select>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block font-semibold mb-1" style={{ color: "var(--foreground-muted)" }}>
+                    Streaming Movies Service
+                  </label>
+                  <select
+                    disabled={loading}
+                    value={formData.StreamingMovies}
+                    onChange={(e) => handleInputChange("StreamingMovies", e.target.value)}
+                    className="w-full px-3 py-2 rounded-md border text-xs focus:outline-none cursor-pointer disabled:opacity-50"
+                    style={{
+                      backgroundColor: "var(--surface-secondary)",
+                      borderColor: fieldErrors.StreamingMovies ? "var(--coral)" : "var(--border)",
+                      color: "var(--foreground)",
+                    }}
+                  >
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                    <option value="No internet service">No internet service</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* SECTION 03: Billing & Contract */}
+            <div>
+              <div className="flex items-center gap-2 pb-3 mb-4 border-b" style={{ borderColor: "var(--border)" }}>
+                <span
+                  className="flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-white"
+                  style={{ backgroundColor: "var(--brand)" }}
+                >
+                  3
+                </span>
+                <h2 className="text-sm font-bold tracking-wide uppercase" style={{ color: "var(--foreground)" }}>
+                  03 Billing & Contract
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                <div>
+                  <label className="block font-semibold mb-1" style={{ color: "var(--foreground-muted)" }}>
+                    Contract Terms
+                  </label>
+                  <select
+                    disabled={loading}
+                    value={formData.Contract}
+                    onChange={(e) => handleInputChange("Contract", e.target.value)}
+                    className="w-full px-3 py-2 rounded-md border text-xs focus:outline-none cursor-pointer disabled:opacity-50"
+                    style={{
+                      backgroundColor: "var(--surface-secondary)",
+                      borderColor: fieldErrors.Contract ? "var(--coral)" : "var(--border)",
+                      color: "var(--foreground)",
+                    }}
+                  >
+                    <option value="Month-to-month">Month-to-month (Flexible)</option>
+                    <option value="One year">One year commitment</option>
+                    <option value="Two year">Two year commitment</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-semibold mb-1" style={{ color: "var(--foreground-muted)" }}>
+                    Paperless Billing
+                  </label>
+                  <select
+                    disabled={loading}
+                    value={formData.PaperlessBilling}
+                    onChange={(e) => handleInputChange("PaperlessBilling", e.target.value)}
+                    className="w-full px-3 py-2 rounded-md border text-xs focus:outline-none cursor-pointer disabled:opacity-50"
+                    style={{
+                      backgroundColor: "var(--surface-secondary)",
+                      borderColor: fieldErrors.PaperlessBilling ? "var(--coral)" : "var(--border)",
+                      color: "var(--foreground)",
+                    }}
+                  >
+                    <option value="Yes">Yes</option>
+                    <option value="No">No</option>
+                  </select>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block font-semibold mb-1" style={{ color: "var(--foreground-muted)" }}>
+                    Payment Method
+                  </label>
+                  <select
+                    disabled={loading}
+                    value={formData.PaymentMethod}
+                    onChange={(e) => handleInputChange("PaymentMethod", e.target.value)}
+                    className="w-full px-3 py-2 rounded-md border text-xs focus:outline-none cursor-pointer disabled:opacity-50"
+                    style={{
+                      backgroundColor: "var(--surface-secondary)",
+                      borderColor: fieldErrors.PaymentMethod ? "var(--coral)" : "var(--border)",
+                      color: "var(--foreground)",
+                    }}
+                  >
+                    <option value="Electronic check">Electronic check (Manual)</option>
+                    <option value="Mailed check">Mailed check (Manual)</option>
+                    <option value="Bank transfer (automatic)">Bank transfer (automatic)</option>
+                    <option value="Credit card (automatic)">Credit card (automatic)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-semibold mb-1" style={{ color: "var(--foreground-muted)" }}>
+                    Monthly Charges ($18.25 - $118.75)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.05"
+                    min="18.25"
+                    max="118.75"
+                    required
+                    disabled={loading}
+                    value={formData.MonthlyCharges}
+                    onChange={(e) => handleInputChange("MonthlyCharges", e.target.value)}
+                    className="w-full px-3 py-2 rounded-md border text-xs focus:outline-none disabled:opacity-50"
+                    style={{
+                      backgroundColor: "var(--surface-secondary)",
+                      borderColor: fieldErrors.MonthlyCharges ? "var(--coral)" : "var(--border)",
+                      color: "var(--foreground)",
+                    }}
+                  />
+                  {fieldErrors.MonthlyCharges && (
+                    <span className="text-[10px] mt-0.5 block font-semibold" style={{ color: "var(--coral)" }}>
+                      {fieldErrors.MonthlyCharges}
+                    </span>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block font-semibold mb-1" style={{ color: "var(--foreground-muted)" }}>
+                    Total Cumulative Charges ($)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.05"
+                    min="18.80"
+                    max="8684.80"
+                    required
+                    disabled={loading}
+                    value={formData.TotalCharges}
+                    onChange={(e) => handleInputChange("TotalCharges", e.target.value)}
+                    className="w-full px-3 py-2 rounded-md border text-xs focus:outline-none disabled:opacity-50"
+                    style={{
+                      backgroundColor: "var(--surface-secondary)",
+                      borderColor: fieldErrors.TotalCharges ? "var(--coral)" : "var(--border)",
+                      color: "var(--foreground)",
+                    }}
+                  />
+                  {fieldErrors.TotalCharges && (
+                    <span className="text-[10px] mt-0.5 block font-semibold" style={{ color: "var(--coral)" }}>
+                      {fieldErrors.TotalCharges}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Error Message */}
+            {error && (
+              <div
+                className="p-3 rounded-md flex items-start gap-2.5 text-xs font-semibold"
+                style={{
+                  backgroundColor: "var(--coral-soft)",
+                  color: "var(--coral)",
+                }}
+              >
+                <AlertTriangle size={16} className="shrink-0 mt-0.5" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {/* Action Buttons */}
+            <div className="flex items-center gap-3 pt-3">
+              <button
+                type="submit"
+                disabled={loading}
+                className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md font-semibold text-xs text-white transition-opacity duration-150 cursor-pointer disabled:opacity-50 shadow-xs"
+                style={{ backgroundColor: "var(--brand)" }}
+              >
+                {loading ? (
+                  <>
+                    <span className="h-3.5 w-3.5 rounded-full border-2 border-white border-t-transparent animate-spin" />
+                    <span>Executing ML Pipeline...</span>
+                  </>
+                ) : (
+                  <>
+                    <BrainCircuit size={15} />
+                    <span>Predict Churn Risk</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleReset}
+                disabled={loading}
+                className="px-4 py-2.5 rounded-md border font-semibold text-xs transition-colors cursor-pointer"
+                style={{
+                  backgroundColor: "transparent",
+                  borderColor: "var(--border)",
+                  color: "var(--foreground-muted)",
+                }}
+              >
+                <span className="flex items-center gap-1.5">
+                  <RotateCcw size={13} />
+                  Reset Form
+                </span>
+              </button>
+            </div>
+          </form>
         </div>
 
-        {/* Prediction Outputs Container */}
-        <div className="lg:col-span-5 rounded-xl border border-outline-variant/10 bg-surface-container-lowest/50 p-6 dark:bg-inverse-surface/10 backdrop-blur-md min-h-[460px]">
-          {predictionResult ? (
-            <div className="space-y-6 animate-fade-in">
-              <div className="text-center pb-4 border-b border-outline-variant/10">
-                <h3 className="font-headline font-bold text-lg text-on-surface dark:text-inverse-on-surface mb-4">
-                  Prediction Results
+        {/* Right Side: Prediction Result Panel */}
+        <div className="lg:col-span-5 space-y-6">
+          {/* Main Assessment Outcome Card */}
+          <div
+            className="card-surface subtle-shadow p-6"
+            style={{ backgroundColor: "var(--surface)" }}
+          >
+            <div className="flex items-center justify-between pb-3 mb-4 border-b" style={{ borderColor: "var(--border)" }}>
+              <div className="flex items-center gap-2">
+                <Sparkles size={16} style={{ color: "var(--brand)" }} />
+                <h3 className="text-sm font-bold tracking-tight" style={{ color: "var(--foreground)" }}>
+                  Inference Assessment
                 </h3>
-                {/* Gauge Chart or Big Probability display */}
-                <div className="inline-flex flex-col items-center justify-center p-6 rounded-full border-4 relative w-36 h-36"
+              </div>
+              {result && <RiskBadge level={result.risk_level} size="sm" />}
+            </div>
+
+            {result ? (
+              <div className="space-y-6">
+                {/* Result KPI Row */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div
+                    className="p-4 rounded-md border"
+                    style={{
+                      backgroundColor: "var(--surface-secondary)",
+                      borderColor: "var(--border)",
+                    }}
+                  >
+                    <span className="text-[11px] font-semibold block mb-1" style={{ color: "var(--foreground-muted)" }}>
+                      Classification
+                    </span>
+                    <span
+                      className="text-xl font-bold block"
+                      style={{
+                        color: result.prediction === 1 ? "var(--coral)" : "var(--teal)",
+                      }}
+                    >
+                      {result.prediction_label}
+                    </span>
+                    <span className="text-[10px] mt-0.5 block" style={{ color: "var(--foreground-muted)" }}>
+                      {result.prediction === 1 ? "Threshold Breached" : "Within Safe Margin"}
+                    </span>
+                  </div>
+
+                  <div
+                    className="p-4 rounded-md border"
+                    style={{
+                      backgroundColor: "var(--surface-secondary)",
+                      borderColor: "var(--border)",
+                    }}
+                  >
+                    <span className="text-[11px] font-semibold block mb-1" style={{ color: "var(--foreground-muted)" }}>
+                      Probability P(Churn)
+                    </span>
+                    <span className="text-xl font-bold font-mono block" style={{ color: "var(--foreground)" }}>
+                      {(result.churn_probability * 100).toFixed(1)}%
+                    </span>
+                    <span className="text-[10px] mt-0.5 block" style={{ color: "var(--foreground-muted)" }}>
+                      Model: v{result.model_version}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Probability Scale Meter */}
+                <div
+                  className="p-4 rounded-md border"
                   style={{
-                    borderColor:
-                      predictionResult.riskLevel === "High"
-                        ? "#ba1a1a"
-                        : predictionResult.riskLevel === "Medium"
-                        ? "#e07a00"
-                        : "#006e4b",
+                    backgroundColor: "var(--surface-secondary)",
+                    borderColor: "var(--border)",
                   }}
                 >
-                  <span className="font-headline text-4xl font-bold text-on-surface dark:text-inverse-on-surface">
-                    {predictionResult.probability}%
-                  </span>
-                  <span className="font-body text-[10px] text-on-surface-variant uppercase tracking-wider mt-1">
-                    Probability
-                  </span>
+                  <ProbabilityMeter probability={result.churn_probability} threshold={result.threshold} />
                 </div>
-                <div className="mt-4">
-                  <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold ${
-                    predictionResult.riskLevel === "High"
-                      ? "bg-error-container/30 text-error"
-                      : predictionResult.riskLevel === "Medium"
-                      ? "bg-amber-100 text-amber-600 dark:bg-amber-950/30 dark:text-amber-500"
-                      : "bg-emerald-100 text-[#006e4b] dark:bg-emerald-950/30 dark:text-emerald-400"
-                  }`}>
-                    {predictionResult.riskLevel} Churn Risk
-                  </span>
+
+                {/* Metadata details */}
+                <div className="space-y-2 text-xs border-t pt-4" style={{ borderColor: "var(--border)" }}>
+                  <div className="flex justify-between py-1">
+                    <span style={{ color: "var(--foreground-muted)" }}>ML Decision Threshold:</span>
+                    <span className="font-mono font-bold" style={{ color: "var(--foreground)" }}>
+                      {result.threshold.toFixed(2)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between py-1">
+                    <span style={{ color: "var(--foreground-muted)" }}>Model Estimator:</span>
+                    <span className="font-semibold" style={{ color: "var(--foreground)" }}>
+                      {result.model_name}
+                    </span>
+                  </div>
+                  <div className="flex justify-between py-1">
+                    <span style={{ color: "var(--foreground-muted)" }}>Preprocessing:</span>
+                    <span className="font-semibold" style={{ color: "var(--foreground)" }}>
+                      StandardScaler + OneHotEncoder
+                    </span>
+                  </div>
                 </div>
               </div>
-
-              {/* Driving Risk Factors */}
-              <div>
-                <h4 className="font-headline font-bold text-xs text-on-surface dark:text-inverse-on-surface uppercase tracking-wider mb-2">
-                  Primary Churn Drivers
+            ) : (
+              <div className="py-12 px-4 text-center">
+                <div
+                  className="mx-auto flex h-12 w-12 items-center justify-center rounded-full mb-3"
+                  style={{ backgroundColor: "var(--surface-secondary)" }}
+                >
+                  <BrainCircuit size={22} style={{ color: "var(--foreground-muted)" }} />
+                </div>
+                <h4 className="text-sm font-bold mb-1" style={{ color: "var(--foreground)" }}>
+                  Awaiting Input Features
                 </h4>
-                <ul className="space-y-2">
-                  {predictionResult.drivers.map((drv, idx) => (
-                    <li key={idx} className="flex gap-2 items-start text-xs text-on-surface-variant">
-                      <span className="material-symbols-outlined text-sm text-[#ba1a1a] mt-0.5">warning</span>
-                      <span>{drv}</span>
-                    </li>
-                  ))}
-                </ul>
+                <p className="text-xs leading-relaxed max-w-xs mx-auto" style={{ color: "var(--foreground-muted)" }}>
+                  Configure customer profile attributes and click <strong>Predict Churn Risk</strong> to run real-time inference.
+                </p>
               </div>
+            )}
+          </div>
 
-              {/* Actionable Retention Playbook */}
-              <div className="pt-4 border-t border-outline-variant/10">
-                <h4 className="font-headline font-bold text-xs text-on-surface dark:text-inverse-on-surface uppercase tracking-wider mb-2">
-                  Recommended Playbook
-                </h4>
-                <ul className="space-y-2">
-                  {predictionResult.recommendations.map((rec, idx) => (
-                    <li key={idx} className="flex gap-2 items-start text-xs text-on-surface-variant">
-                      <span className="material-symbols-outlined text-sm text-[#006e4b] mt-0.5">verified</span>
-                      <span>{rec}</span>
-                    </li>
-                  ))}
-                </ul>
+          {/* Retention Recommendations Panel (Explicitly marked as Planned) */}
+          <div
+            className="card-surface subtle-shadow p-6"
+            style={{ backgroundColor: "var(--surface)" }}
+          >
+            <div className="flex items-center justify-between pb-3 mb-3 border-b" style={{ borderColor: "var(--border)" }}>
+              <div className="flex items-center gap-2">
+                <Layers size={16} style={{ color: "var(--teal)" }} />
+                <h3 className="text-sm font-bold tracking-tight" style={{ color: "var(--foreground)" }}>
+                  Retention Recommendations
+                </h3>
               </div>
+              <span
+                className="text-[10px] font-bold px-2 py-0.5 rounded-xs tracking-wider uppercase"
+                style={{
+                  backgroundColor: "var(--brand-soft)",
+                  color: "var(--brand)",
+                }}
+              >
+                PLANNED FEATURE
+              </span>
             </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center py-24 text-center h-full text-outline">
-              <span className="material-symbols-outlined text-[64px] mb-4">analytics</span>
-              <h3 className="font-headline font-bold text-sm text-on-surface-variant mb-1">
-                Awaiting Inputs
-              </h3>
-              <p className="font-body text-xs max-w-xs leading-relaxed">
-                Fill in the customer information details and execute prediction run to see retention analytics here.
+
+            <p className="text-xs leading-relaxed" style={{ color: "var(--foreground-muted)" }}>
+              Retention recommendations will be generated here in a future phase.
+            </p>
+
+            <div
+              className="mt-4 p-3 rounded-md border text-[11px] space-y-1.5"
+              style={{
+                backgroundColor: "var(--surface-secondary)",
+                borderColor: "var(--border)",
+              }}
+            >
+              <div className="flex items-center gap-2 font-semibold" style={{ color: "var(--foreground)" }}>
+                <CheckCircle2 size={13} style={{ color: "var(--teal)" }} />
+                <span>Phase 5 Planned Architecture</span>
+              </div>
+              <p className="text-[11px] leading-normal" style={{ color: "var(--foreground-muted)" }}>
+                Automated playbooks mapping contract tenure, device support, and pricing elasticity to proactive retention offers.
               </p>
             </div>
-          )}
+          </div>
         </div>
       </div>
-    </DashboardLayout>
+    </AppShell>
   );
 }
