@@ -1,7 +1,7 @@
-import { describe, it } from "node:test";
+import { describe, it, before } from "node:test";
 import assert from "node:assert/strict";
 
-import { apiService, ApiError } from "../api.ts";
+import { apiService, ApiError, setAuthToken } from "../api.ts";
 
 const VALID_CUSTOMER_PAYLOAD = {
   gender: "Female",
@@ -26,6 +26,23 @@ const VALID_CUSTOMER_PAYLOAD = {
 };
 
 describe("Live API Integration with FastAPI Backend", () => {
+  before(async () => {
+    // Authenticate with an ephemeral analyst to authorize predict inference
+    const ts = Date.now();
+    const email = `api_test_${ts}@retentionai.internal`;
+    const password = `ApiTest_${ts}!99`;
+    try {
+      await apiService.register({
+        username: `api_test_${ts}`,
+        email,
+        password,
+      });
+      await apiService.login(email, password);
+    } catch {
+      // In case registration or backend is already authenticated
+    }
+  });
+
   it("GET /health should return healthy status and model_loaded: true", async () => {
     const health = await apiService.checkHealth();
     assert.equal(health.status, "healthy");

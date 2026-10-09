@@ -2,9 +2,26 @@
 Unit Tests for POST /api/predict inference endpoint
 """
 
+from datetime import datetime, timezone
 import pytest
 from fastapi.testclient import TestClient
 from backend.app import app
+from backend.services.auth_service import get_current_user
+from backend.db.models import User
+
+@pytest.fixture(autouse=True)
+def auth_mock_override():
+    """Mock authentication for Phase 2 inference unit tests, cleanly restored afterwards."""
+    app.dependency_overrides[get_current_user] = lambda: User(
+        id=999,
+        username="test_inference_user",
+        email="test.inference@retentionai.internal",
+        role="ANALYST",
+        is_active=True,
+        created_at=datetime.now(timezone.utc)
+    )
+    yield
+    app.dependency_overrides.pop(get_current_user, None)
 
 client = TestClient(app)
 

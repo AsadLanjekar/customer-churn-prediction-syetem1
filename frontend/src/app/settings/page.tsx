@@ -3,43 +3,44 @@
 import React from "react";
 import AppShell from "@/components/layout/AppShell";
 import { useTheme } from "@/context/ThemeContext";
+import { useAuth } from "@/context/AuthContext";
 import {
-  Settings,
   Sun,
   Moon,
-  Monitor,
-  Bell,
   Sliders,
   User,
   ShieldCheck,
+  Database,
+  Lock,
 } from "lucide-react";
 
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
+  const { user, isAuthenticated } = useAuth();
 
   return (
     <AppShell>
       {/* Page Header */}
       <div className="mb-6">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight" style={{ color: "var(--text-primary)" }}>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight" style={{ color: "var(--foreground)" }}>
           Platform Settings
         </h1>
-        <p className="text-sm mt-1" style={{ color: "var(--text-secondary)" }}>
-          Manage interface theme, operational alert preferences, and inference configurations.
+        <p className="text-sm mt-1" style={{ color: "var(--foreground-muted)" }}>
+          Manage interface theme, operational thresholds, and authenticated session credentials.
         </p>
       </div>
 
       <div className="space-y-6 max-w-3xl">
         {/* Appearance Settings */}
-        <div className="card-surface subtle-shadow p-6" style={{ backgroundColor: "var(--bg-surface)" }}>
-          <div className="flex items-center gap-2 pb-3 mb-4 border-b" style={{ borderColor: "var(--border-subtle)" }}>
-            <Sun size={16} style={{ color: "var(--brand-primary)" }} />
-            <h2 className="text-sm font-bold tracking-tight" style={{ color: "var(--text-primary)" }}>
+        <div className="card-surface subtle-shadow p-6" style={{ backgroundColor: "var(--surface)" }}>
+          <div className="flex items-center gap-2 pb-3 mb-4 border-b" style={{ borderColor: "var(--border)" }}>
+            <Sun size={16} style={{ color: "var(--brand)" }} />
+            <h2 className="text-sm font-bold tracking-tight" style={{ color: "var(--foreground)" }}>
               Appearance & Theme
             </h2>
           </div>
 
-          <p className="text-xs mb-4" style={{ color: "var(--text-secondary)" }}>
+          <p className="text-xs mb-4" style={{ color: "var(--foreground-muted)" }}>
             Customize the platform color scheme. Changes persist automatically in browser storage.
           </p>
 
@@ -50,16 +51,16 @@ export default function SettingsPage() {
                 theme === "light" ? "ring-2" : ""
               }`}
               style={{
-                backgroundColor: "var(--bg-surface-secondary)",
-                borderColor: theme === "light" ? "var(--brand-primary)" : "var(--border-subtle)",
-                color: "var(--text-primary)",
+                backgroundColor: "var(--surface-secondary)",
+                borderColor: theme === "light" ? "var(--brand)" : "var(--border)",
+                color: "var(--foreground)",
               }}
             >
               <div className="flex items-center gap-2.5 text-xs font-semibold">
-                <Sun size={16} style={{ color: "var(--risk-medium)" }} />
+                <Sun size={16} style={{ color: "var(--amber)" }} />
                 <span>Warm Light</span>
               </div>
-              {theme === "light" && <ShieldCheck size={16} style={{ color: "var(--brand-primary)" }} />}
+              {theme === "light" && <ShieldCheck size={16} style={{ color: "var(--brand)" }} />}
             </button>
 
             <button
@@ -68,54 +69,54 @@ export default function SettingsPage() {
                 theme === "dark" ? "ring-2" : ""
               }`}
               style={{
-                backgroundColor: "var(--bg-surface-secondary)",
-                borderColor: theme === "dark" ? "var(--brand-primary)" : "var(--border-subtle)",
-                color: "var(--text-primary)",
+                backgroundColor: "var(--surface-secondary)",
+                borderColor: theme === "dark" ? "var(--brand)" : "var(--border)",
+                color: "var(--foreground)",
               }}
             >
               <div className="flex items-center gap-2.5 text-xs font-semibold">
-                <Moon size={16} style={{ color: "var(--brand-primary)" }} />
+                <Moon size={16} style={{ color: "var(--brand)" }} />
                 <span>Deep Dark</span>
               </div>
-              {theme === "dark" && <ShieldCheck size={16} style={{ color: "var(--brand-primary)" }} />}
+              {theme === "dark" && <ShieldCheck size={16} style={{ color: "var(--brand)" }} />}
             </button>
           </div>
         </div>
 
         {/* Prediction Threshold Settings */}
-        <div className="card-surface subtle-shadow p-6" style={{ backgroundColor: "var(--bg-surface)" }}>
-          <div className="flex items-center gap-2 pb-3 mb-4 border-b" style={{ borderColor: "var(--border-subtle)" }}>
-            <Sliders size={16} style={{ color: "var(--teal-accent)" }} />
-            <h2 className="text-sm font-bold tracking-tight" style={{ color: "var(--text-primary)" }}>
+        <div className="card-surface subtle-shadow p-6" style={{ backgroundColor: "var(--surface)" }}>
+          <div className="flex items-center gap-2 pb-3 mb-4 border-b" style={{ borderColor: "var(--border)" }}>
+            <Sliders size={16} style={{ color: "var(--teal)" }} />
+            <h2 className="text-sm font-bold tracking-tight" style={{ color: "var(--foreground)" }}>
               Decision Threshold Calibration
             </h2>
           </div>
 
           <div className="space-y-4 text-xs">
-            <div className="flex items-center justify-between py-2 border-b" style={{ borderColor: "var(--border-subtle)" }}>
+            <div className="flex items-center justify-between py-2 border-b" style={{ borderColor: "var(--border)" }}>
               <div>
-                <span className="font-semibold block" style={{ color: "var(--text-primary)" }}>
+                <span className="font-semibold block" style={{ color: "var(--foreground)" }}>
                   Active Classification Cutoff
                 </span>
-                <span className="text-[11px]" style={{ color: "var(--text-secondary)" }}>
+                <span className="text-[11px]" style={{ color: "var(--foreground-muted)" }}>
                   Derived from Phase 1 5-fold CV out-of-fold recall optimization
                 </span>
               </div>
-              <span className="font-mono font-bold px-2 py-1 rounded-sm border" style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-surface-secondary)" }}>
+              <span className="font-mono font-bold px-2 py-1 rounded-sm border" style={{ borderColor: "var(--border)", backgroundColor: "var(--surface-secondary)" }}>
                 0.35
               </span>
             </div>
 
-            <div className="flex items-center justify-between py-2 border-b" style={{ borderColor: "var(--border-subtle)" }}>
+            <div className="flex items-center justify-between py-2 border-b" style={{ borderColor: "var(--border)" }}>
               <div>
-                <span className="font-semibold block" style={{ color: "var(--text-primary)" }}>
+                <span className="font-semibold block" style={{ color: "var(--foreground)" }}>
                   High Risk Tier Boundary
                 </span>
-                <span className="text-[11px]" style={{ color: "var(--text-secondary)" }}>
+                <span className="text-[11px]" style={{ color: "var(--foreground-muted)" }}>
                   Operational threshold for immediate customer outreach
                 </span>
               </div>
-              <span className="font-mono font-bold px-2 py-1 rounded-sm border" style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-surface-secondary)" }}>
+              <span className="font-mono font-bold px-2 py-1 rounded-sm border" style={{ borderColor: "var(--border)", backgroundColor: "var(--surface-secondary)" }}>
                 0.65
               </span>
             </div>
@@ -123,37 +124,54 @@ export default function SettingsPage() {
         </div>
 
         {/* User Account Info */}
-        <div className="card-surface subtle-shadow p-6" style={{ backgroundColor: "var(--bg-surface)" }}>
-          <div className="flex items-center gap-2 pb-3 mb-4 border-b" style={{ borderColor: "var(--border-subtle)" }}>
-            <User size={16} style={{ color: "var(--brand-primary)" }} />
-            <h2 className="text-sm font-bold tracking-tight" style={{ color: "var(--text-primary)" }}>
-              Account Profile
+        <div className="card-surface subtle-shadow p-6" style={{ backgroundColor: "var(--surface)" }}>
+          <div className="flex items-center gap-2 pb-3 mb-4 border-b" style={{ borderColor: "var(--border)" }}>
+            <User size={16} style={{ color: "var(--brand)" }} />
+            <h2 className="text-sm font-bold tracking-tight" style={{ color: "var(--foreground)" }}>
+              Account Profile & Security
             </h2>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div>
-              <span className="text-[11px] font-semibold block mb-0.5" style={{ color: "var(--text-secondary)" }}>
+              <span className="text-[11px] font-semibold block mb-0.5" style={{ color: "var(--foreground-muted)" }}>
                 User Role
               </span>
-              <span className="font-semibold" style={{ color: "var(--text-primary)" }}>
-                Enterprise Administrator
+              <span className="font-bold text-xs" style={{ color: "var(--foreground)" }}>
+                {user ? user.role : "ANALYST"}
               </span>
             </div>
             <div>
-              <span className="text-[11px] font-semibold block mb-0.5" style={{ color: "var(--text-secondary)" }}>
+              <span className="text-[11px] font-semibold block mb-0.5" style={{ color: "var(--foreground-muted)" }}>
                 Email
               </span>
-              <span className="font-mono" style={{ color: "var(--text-primary)" }}>
-                admin@retentionai.internal
+              <span className="font-mono" style={{ color: "var(--foreground)" }}>
+                {user ? user.email : "analyst@retentionai.internal"}
               </span>
             </div>
             <div>
-              <span className="text-[11px] font-semibold block mb-0.5" style={{ color: "var(--text-secondary)" }}>
+              <span className="text-[11px] font-semibold block mb-0.5" style={{ color: "var(--foreground-muted)" }}>
                 Authentication Status
               </span>
-              <span className="font-semibold text-[10px] px-1.5 py-0.5 rounded-xs" style={{ backgroundColor: "var(--risk-low-bg)", color: "var(--risk-low)" }}>
-                Development Session
+              <span
+                className="font-semibold text-[10px] px-2 py-0.5 rounded border inline-flex items-center gap-1"
+                style={{
+                  backgroundColor: isAuthenticated ? "rgba(18, 148, 133, 0.1)" : "rgba(224, 86, 36, 0.1)",
+                  borderColor: isAuthenticated ? "var(--teal)" : "var(--coral)",
+                  color: isAuthenticated ? "var(--teal)" : "var(--coral)",
+                }}
+              >
+                <Lock size={10} />
+                {isAuthenticated ? "Authenticated JWT Session" : "Guest Mode (Sign in to access protected features)"}
+              </span>
+            </div>
+            <div>
+              <span className="text-[11px] font-semibold block mb-0.5" style={{ color: "var(--foreground-muted)" }}>
+                Database Target
+              </span>
+              <span className="font-mono text-[11px] inline-flex items-center gap-1" style={{ color: "var(--teal)" }}>
+                <Database size={12} />
+                retentionai (PostgreSQL 18)
               </span>
             </div>
           </div>

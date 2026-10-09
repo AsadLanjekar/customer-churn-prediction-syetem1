@@ -4,6 +4,7 @@ Customer Churn Prediction & Retention System
 Strictly maps to Phase 1 feature_schema.json contract
 """
 
+from datetime import datetime
 from typing import Literal, List, Dict, Any, Optional
 from enum import Enum
 from pydantic import BaseModel, Field, ConfigDict
@@ -222,3 +223,32 @@ class HealthResponse(BaseModel):
     """
     status: Literal["healthy", "degraded", "unhealthy"]
     model_loaded: bool
+
+
+class PredictionRecordResponse(BaseModel):
+    """
+    Persistent prediction record schema.
+    """
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    customer_id: str
+    churn_probability: float
+    prediction: int
+    prediction_label: str
+    risk_level: str
+    threshold: float
+    model_name: str
+    model_version: str
+    created_at: datetime
+
+
+class PredictionListResponse(BaseModel):
+    """
+    Paginated prediction history response.
+    """
+    items: List[PredictionRecordResponse]
+    total: int
+    page: int
+    page_size: int
+    pages: int

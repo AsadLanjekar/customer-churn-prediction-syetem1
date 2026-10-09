@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Menu,
   Search,
@@ -9,8 +9,11 @@ import {
   Moon,
   Bell,
   ChevronRight,
+  LogOut,
+  User as UserIcon,
 } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
+import { useAuth } from "@/context/AuthContext";
 
 interface HeaderProps {
   onOpenSidebar: () => void;
@@ -18,8 +21,17 @@ interface HeaderProps {
 
 export default function Header({ onOpenSidebar }: HeaderProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const { theme, toggleTheme } = useTheme();
+  const { user, logout, isAuthenticated } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      router.push(`/customers?search=${encodeURIComponent(searchQuery.trim())}`);
+    }
+  };
 
   // Map route to breadcrumb label
   const getBreadcrumb = () => {
@@ -48,6 +60,14 @@ export default function Header({ onOpenSidebar }: HeaderProps) {
     }
   };
 
+  const getInitials = () => {
+    if (!user) return "AI";
+    if (user.username) {
+      return user.username.slice(0, 2).toUpperCase();
+    }
+    return user.email.slice(0, 2).toUpperCase();
+  };
+
   return (
     <header
       className="sticky top-0 z-30 flex h-16 w-full items-center justify-between px-4 sm:px-6 border-b"
@@ -74,7 +94,7 @@ export default function Header({ onOpenSidebar }: HeaderProps) {
       </div>
 
       {/* Center: Global Search */}
-      <div className="hidden md:flex flex-1 max-w-md mx-6">
+      <form onSubmit={handleSearchSubmit} className="hidden md:flex flex-1 max-w-md mx-6">
         <div
           className="relative w-full flex items-center rounded-md border text-xs"
           style={{
@@ -87,12 +107,12 @@ export default function Header({ onOpenSidebar }: HeaderProps) {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search customer ID, phone, account..."
+            placeholder="Search customer ID (e.g. 7590-VHVEG)..."
             className="w-full bg-transparent px-2.5 py-1.5 text-xs focus:outline-none"
             style={{ color: "var(--foreground)" }}
           />
         </div>
-      </div>
+      </form>
 
       {/* Right: Actions & User */}
       <div className="flex items-center gap-2">
@@ -110,38 +130,44 @@ export default function Header({ onOpenSidebar }: HeaderProps) {
           )}
         </button>
 
-        {/* Notifications */}
-        <button
-          className="p-2 rounded-md hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer relative"
-          aria-label="Notifications"
-          title="System Notifications"
-        >
-          <Bell size={17} style={{ color: "var(--foreground-muted)" }} />
-          <span
-            className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full"
-            style={{ backgroundColor: "var(--coral)" }}
-          />
-        </button>
-
         <div className="h-5 w-[1px] mx-1" style={{ backgroundColor: "var(--border)" }} />
 
-        {/* User Profile */}
-        <div className="flex items-center gap-2.5 pl-1">
-          <div
-            className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold text-white shrink-0"
+        {/* User Profile & Logout */}
+        {isAuthenticated && user ? (
+          <div className="flex items-center gap-2.5 pl-1">
+            <div
+              className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold text-white shrink-0"
+              style={{ backgroundColor: "var(--brand)" }}
+            >
+              {getInitials()}
+            </div>
+            <div className="hidden sm:block text-left">
+              <span className="block text-xs font-bold leading-tight" style={{ color: "var(--foreground)" }}>
+                {user.username}
+              </span>
+              <span className="block text-[10px] leading-tight font-medium" style={{ color: "var(--teal)" }}>
+                {user.role}
+              </span>
+            </div>
+            <button
+              onClick={logout}
+              className="p-1.5 rounded-md hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer ml-1"
+              aria-label="Log Out"
+              title="Log Out"
+            >
+              <LogOut size={16} style={{ color: "var(--coral)" }} />
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={() => router.push("/login")}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-white cursor-pointer"
             style={{ backgroundColor: "var(--brand)" }}
           >
-            EA
-          </div>
-          <div className="hidden sm:block text-left">
-            <span className="block text-xs font-bold leading-tight" style={{ color: "var(--foreground)" }}>
-              Enterprise Admin
-            </span>
-            <span className="block text-[10px] leading-tight" style={{ color: "var(--foreground-muted)" }}>
-              Retention Intelligence
-            </span>
-          </div>
-        </div>
+            <UserIcon size={14} />
+            <span>Sign In</span>
+          </button>
+        )}
       </div>
     </header>
   );

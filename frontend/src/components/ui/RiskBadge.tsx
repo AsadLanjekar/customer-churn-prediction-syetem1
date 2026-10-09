@@ -2,12 +2,14 @@ import React from "react";
 import { RiskLevel } from "@/types";
 
 interface RiskBadgeProps {
-  level: RiskLevel | "High" | "Medium" | "Low";
+  level?: RiskLevel | "High" | "Medium" | "Low";
+  risk?: RiskLevel | "High" | "Medium" | "Low";
   size?: "sm" | "md" | "lg";
 }
 
-export default function RiskBadge({ level, size = "md" }: RiskBadgeProps) {
-  const normalized = level.toUpperCase() as RiskLevel;
+export default function RiskBadge({ level, risk, size = "md" }: RiskBadgeProps) {
+  const rawLevel = level || risk || "LOW";
+  const normalized = rawLevel.toUpperCase() as RiskLevel;
 
   let color = "var(--teal)";
   let bg = "var(--teal-soft)";

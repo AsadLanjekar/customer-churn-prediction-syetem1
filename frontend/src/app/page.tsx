@@ -11,99 +11,77 @@ import {
   ArrowRight,
   BrainCircuit,
   Activity,
-  Clock,
+  Database,
+  RefreshCw,
 } from "lucide-react";
 import { apiService } from "@/services/api";
+import type { DashboardAnalyticsResponse } from "@/types";
 
 export default function DashboardPage() {
-  const [modelLoaded, setModelLoaded] = useState(false);
+  const [analytics, setAnalytics] = useState<DashboardAnalyticsResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchDashboardData = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await apiService.getDashboardAnalytics();
+      setAnalytics(data);
+    } catch (err: unknown) {
+      setError("Unable to load real-time analytics from PostgreSQL.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    apiService.checkHealth().then((h) => setModelLoaded(h.model_loaded)).catch(() => {});
+    fetchDashboardData();
   }, []);
 
-  // Measured statistics from Phase 1 IBM Telco Dataset (7,032 cleaned customers)
+  const total = analytics?.total_customers ?? 0;
+  const highRisk = analytics?.high_risk_count ?? 0;
+  const mediumRisk = analytics?.medium_risk_count ?? 0;
+  const lowRisk = analytics?.low_risk_count ?? 0;
+  const totalPreds = analytics?.total_predictions ?? 0;
+  const avgProb = analytics?.avg_churn_probability ? (analytics.avg_churn_probability * 100).toFixed(1) : "0.0";
+
+  const highPct = totalPreds > 0 ? ((highRisk / totalPreds) * 100).toFixed(1) : "0.0";
+  const medPct = totalPreds > 0 ? ((mediumRisk / totalPreds) * 100).toFixed(1) : "0.0";
+  const lowPct = totalPreds > 0 ? ((lowRisk / totalPreds) * 100).toFixed(1) : "0.0";
+
   const kpiData = [
     {
-      title: "Total Evaluated Cohort",
-      value: "7,032",
-      subtext: "IBM Telco active accounts",
-      trend: "Authoritative Dataset",
+      title: "Persisted Customers",
+      value: total.toLocaleString(),
+      subtext: `${totalPreds} Predictions executed`,
+      trend: "PostgreSQL Database",
       icon: Users,
       color: "var(--brand)",
     },
     {
       title: "High Risk Customers",
-      value: "1,869",
-      subtext: "26.58% Attrition Rate",
-      trend: "+26.6% Flagged Risk",
+      value: highRisk.toLocaleString(),
+      subtext: `${highPct}% of assessments`,
+      trend: "Threshold ≥ 0.65",
       icon: AlertTriangle,
       color: "var(--coral)",
     },
     {
-      title: "Medium Risk Customers",
-      value: "1,142",
-      subtext: "16.24% Watchlist accounts",
-      trend: "Potential Retention",
+      title: "Medium Risk (Watchlist)",
+      value: mediumRisk.toLocaleString(),
+      subtext: `${medPct}% of assessments`,
+      trend: "0.35 ≤ p < 0.65",
       icon: Activity,
       color: "var(--amber)",
     },
     {
       title: "Low Risk (Stable)",
-      value: "4,021",
-      subtext: "57.18% Retained baseline",
-      trend: "High Loyalty Cohort",
+      value: lowRisk.toLocaleString(),
+      subtext: `${lowPct}% of assessments`,
+      trend: "Threshold < 0.35",
       icon: ShieldCheck,
       color: "var(--teal)",
-    },
-  ];
-
-  // Real recent cohort samples
-  const recentAlerts = [
-    {
-      id: "7590-VHVEG",
-      contract: "Month-to-month",
-      tenure: 1,
-      charges: "$29.85",
-      service: "DSL",
-      probability: 0.68,
-      risk: "HIGH" as const,
-    },
-    {
-      id: "5575-GNVDE",
-      contract: "One year",
-      tenure: 34,
-      charges: "$56.95",
-      service: "DSL",
-      probability: 0.18,
-      risk: "LOW" as const,
-    },
-    {
-      id: "3668-QPYBK",
-      contract: "Month-to-month",
-      tenure: 2,
-      charges: "$53.85",
-      service: "DSL",
-      probability: 0.72,
-      risk: "HIGH" as const,
-    },
-    {
-      id: "7795-CFOCW",
-      contract: "One year",
-      tenure: 45,
-      charges: "$42.30",
-      service: "DSL",
-      probability: 0.24,
-      risk: "LOW" as const,
-    },
-    {
-      id: "9237-HQITU",
-      contract: "Month-to-month",
-      tenure: 2,
-      charges: "$70.70",
-      service: "Fiber optic",
-      probability: 0.81,
-      risk: "HIGH" as const,
     },
   ];
 
@@ -112,22 +90,50 @@ export default function DashboardPage() {
       {/* Dashboard Top Header */}
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight" style={{ color: "var(--foreground)" }}>
-            Dashboard
-          </h1>
-          <p className="text-sm mt-1" style={{ color: "var(--foreground-muted)" }}>
-            Customer churn overview and risk intelligence across the 7,032 IBM Telco cohort.
+          <div className="flex items-center gap-2 mb-1">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight" style={{ color: "var(--foreground)" }}>
+              Executive Dashboard
+            </h1>
+            <span
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border"
+              style={{
+                backgroundColor: "var(--surface-secondary)",
+                borderColor: "var(--border)",
+                color: "var(--teal)",
+              }}
+            >
+              <Database size={10} />
+              PostgreSQL Connected
+            </span>
+          </div>
+          <p className="text-sm" style={{ color: "var(--foreground-muted)" }}>
+            Live customer churn intelligence and portfolio risk metrics computed directly from PostgreSQL.
           </p>
         </div>
 
-        <Link
-          href="/predict"
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-md font-semibold text-xs text-white transition-opacity duration-150 self-start cursor-pointer hover:opacity-90 shadow-xs"
-          style={{ backgroundColor: "var(--brand)" }}
-        >
-          <BrainCircuit size={15} />
-          <span>New Assessment</span>
-        </Link>
+        <div className="flex items-center gap-2 self-start">
+          <button
+            onClick={fetchDashboardData}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md font-semibold text-xs border transition-colors cursor-pointer disabled:opacity-50"
+            style={{
+              backgroundColor: "var(--surface)",
+              borderColor: "var(--border)",
+              color: "var(--foreground)",
+            }}
+          >
+            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+            <span>Refresh</span>
+          </button>
+          <Link
+            href="/predict"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-md font-semibold text-xs text-white transition-opacity duration-150 cursor-pointer hover:opacity-90 shadow-xs"
+            style={{ backgroundColor: "var(--brand)" }}
+          >
+            <BrainCircuit size={15} />
+            <span>New Assessment</span>
+          </Link>
+        </div>
       </div>
 
       {/* KPI Cards Grid */}
@@ -154,7 +160,7 @@ export default function DashboardPage() {
 
               <div>
                 <span className="text-2xl font-bold font-mono tracking-tight block mb-1" style={{ color: "var(--foreground)" }}>
-                  {kpi.value}
+                  {loading ? "..." : kpi.value}
                 </span>
                 <div className="flex items-center justify-between text-[11px]">
                   <span style={{ color: "var(--foreground-muted)" }}>{kpi.subtext}</span>
@@ -166,9 +172,9 @@ export default function DashboardPage() {
         })}
       </div>
 
-      {/* Middle Grid: Analytical Charts */}
+      {/* Middle Grid: Live Analytics Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
-        {/* Left: Churn by Contract Distribution (7 cols) */}
+        {/* Left: Contract Distribution (7 cols) */}
         <div
           className="lg:col-span-7 card-surface subtle-shadow p-6"
           style={{ backgroundColor: "var(--surface)" }}
@@ -176,190 +182,208 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between pb-3 mb-4 border-b" style={{ borderColor: "var(--border)" }}>
             <div>
               <h2 className="text-sm font-bold tracking-tight" style={{ color: "var(--foreground)" }}>
-                Churn Risk by Contract Structure
+                Portfolio Commitment Breakdown
               </h2>
               <p className="text-xs mt-0.5" style={{ color: "var(--foreground-muted)" }}>
-                Strongest model driver: Month-to-month vs. Multi-year commitments
+                Customer distribution across contract terms
               </p>
             </div>
             <span className="text-xs font-mono font-semibold" style={{ color: "var(--brand)" }}>
-              Top Churn Driver (0.2702)
+              Avg Prob: {avgProb}%
             </span>
           </div>
 
           {/* Bar Chart Visualization */}
           <div className="space-y-4 pt-2">
-            <div>
-              <div className="flex justify-between text-xs font-semibold mb-1">
-                <span style={{ color: "var(--foreground)" }}>Month-to-month (3,875 customers)</span>
-                <span style={{ color: "var(--coral)" }}>42.7% Churn Rate</span>
-              </div>
-              <div className="h-3 w-full rounded-sm bg-surface-secondary overflow-hidden">
-                <div className="h-full rounded-sm" style={{ width: "42.7%", backgroundColor: "var(--coral)" }} />
-              </div>
-            </div>
+            {Object.entries(analytics?.contract_distribution || {}).length > 0 ? (
+              Object.entries(analytics?.contract_distribution || {}).map(([contract, count]) => {
+                const pct = total > 0 ? ((count / total) * 100).toFixed(1) : "0.0";
+                const isShortTerm = contract.toLowerCase().includes("month");
+                const barColor = isShortTerm ? "var(--coral)" : "var(--teal)";
 
-            <div>
-              <div className="flex justify-between text-xs font-semibold mb-1">
-                <span style={{ color: "var(--foreground)" }}>One year (1,472 customers)</span>
-                <span style={{ color: "var(--amber)" }}>11.3% Churn Rate</span>
+                return (
+                  <div key={contract}>
+                    <div className="flex justify-between text-xs font-semibold mb-1">
+                      <span style={{ color: "var(--foreground)" }}>
+                        {contract} ({count} accounts)
+                      </span>
+                      <span style={{ color: barColor }}>{pct}% of cohort</span>
+                    </div>
+                    <div className="h-3 w-full rounded-sm overflow-hidden" style={{ backgroundColor: "var(--surface-secondary)" }}>
+                      <div className="h-full rounded-sm transition-all duration-300" style={{ width: `${pct}%`, backgroundColor: barColor }} />
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="py-8 text-center text-xs" style={{ color: "var(--foreground-muted)" }}>
+                No customer contracts recorded in PostgreSQL yet. Register customers to view live distribution.
               </div>
-              <div className="h-3 w-full rounded-sm bg-surface-secondary overflow-hidden">
-                <div className="h-full rounded-sm" style={{ width: "11.3%", backgroundColor: "var(--amber)" }} />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex justify-between text-xs font-semibold mb-1">
-                <span style={{ color: "var(--foreground)" }}>Two year (1,685 customers)</span>
-                <span style={{ color: "var(--teal)" }}>2.8% Churn Rate</span>
-              </div>
-              <div className="h-3 w-full rounded-sm bg-surface-secondary overflow-hidden">
-                <div className="h-full rounded-sm" style={{ width: "2.8%", backgroundColor: "var(--teal)" }} />
-              </div>
-            </div>
-          </div>
-
-          <div
-            className="mt-6 p-3 rounded-md border text-xs flex items-center justify-between"
-            style={{
-              backgroundColor: "var(--surface-secondary)",
-              borderColor: "var(--border)",
-              color: "var(--foreground-muted)",
-            }}
-          >
-            <span>Model Insight: Switching customers to annual contracts reduces attrition by &gt;70%.</span>
-            <Link href="/analytics" className="font-semibold flex items-center gap-1 hover:underline" style={{ color: "var(--brand)" }}>
-              Analytics <ArrowRight size={13} />
-            </Link>
+            )}
           </div>
         </div>
 
-        {/* Right: Risk Distribution Split (5 cols) */}
+        {/* Right: Portfolio Risk Ratio (5 cols) */}
         <div
           className="lg:col-span-5 card-surface subtle-shadow p-6 flex flex-col justify-between"
           style={{ backgroundColor: "var(--surface)" }}
         >
           <div>
-            <div className="flex items-center justify-between pb-3 mb-4 border-b" style={{ borderColor: "var(--border)" }}>
+            <div className="pb-3 mb-4 border-b" style={{ borderColor: "var(--border)" }}>
               <h2 className="text-sm font-bold tracking-tight" style={{ color: "var(--foreground)" }}>
-                Cohort Risk Distribution
+                Portfolio Risk Tiers
               </h2>
-              <span className="text-[11px] font-mono" style={{ color: "var(--foreground-muted)" }}>
-                Threshold: 0.35
-              </span>
+              <p className="text-xs mt-0.5" style={{ color: "var(--foreground-muted)" }}>
+                Distribution of predictions across operational tiers
+              </p>
             </div>
 
-            {/* Segment representation */}
-            <div className="grid grid-cols-3 gap-2 text-center my-6">
-              <div className="p-3 rounded-md border" style={{ backgroundColor: "var(--teal-soft)", borderColor: "transparent" }}>
-                <span className="text-lg font-bold font-mono block" style={{ color: "var(--teal)" }}>
-                  57.2%
-                </span>
-                <span className="text-[10px] font-semibold uppercase tracking-wider block mt-1" style={{ color: "var(--teal)" }}>
-                  Low Risk
-                </span>
-              </div>
-
-              <div className="p-3 rounded-md border" style={{ backgroundColor: "var(--amber-soft)", borderColor: "transparent" }}>
-                <span className="text-lg font-bold font-mono block" style={{ color: "var(--amber)" }}>
-                  16.2%
-                </span>
-                <span className="text-[10px] font-semibold uppercase tracking-wider block mt-1" style={{ color: "var(--amber)" }}>
-                  Medium Risk
+            <div className="space-y-3 pt-1">
+              <div
+                className="flex items-center justify-between p-3 rounded-md border text-xs"
+                style={{
+                  backgroundColor: "rgba(224, 86, 36, 0.05)",
+                  borderColor: "rgba(224, 86, 36, 0.2)",
+                }}
+              >
+                <div className="flex items-center gap-2">
+                  <div className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--coral)" }} />
+                  <span className="font-semibold" style={{ color: "var(--foreground)" }}>High Risk (≥ 65%)</span>
+                </div>
+                <span className="font-mono font-bold" style={{ color: "var(--coral)" }}>
+                  {highRisk} ({highPct}%)
                 </span>
               </div>
 
-              <div className="p-3 rounded-md border" style={{ backgroundColor: "var(--coral-soft)", borderColor: "transparent" }}>
-                <span className="text-lg font-bold font-mono block" style={{ color: "var(--coral)" }}>
-                  26.6%
+              <div
+                className="flex items-center justify-between p-3 rounded-md border text-xs"
+                style={{
+                  backgroundColor: "rgba(235, 148, 12, 0.05)",
+                  borderColor: "rgba(235, 148, 12, 0.2)",
+                }}
+              >
+                <div className="flex items-center gap-2">
+                  <div className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--amber)" }} />
+                  <span className="font-semibold" style={{ color: "var(--foreground)" }}>Medium Risk (35-65%)</span>
+                </div>
+                <span className="font-mono font-bold" style={{ color: "var(--amber)" }}>
+                  {mediumRisk} ({medPct}%)
                 </span>
-                <span className="text-[10px] font-semibold uppercase tracking-wider block mt-1" style={{ color: "var(--coral)" }}>
-                  High Risk
+              </div>
+
+              <div
+                className="flex items-center justify-between p-3 rounded-md border text-xs"
+                style={{
+                  backgroundColor: "rgba(18, 148, 133, 0.05)",
+                  borderColor: "rgba(18, 148, 133, 0.2)",
+                }}
+              >
+                <div className="flex items-center gap-2">
+                  <div className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--teal)" }} />
+                  <span className="font-semibold" style={{ color: "var(--foreground)" }}>Low Risk (&lt; 35%)</span>
+                </div>
+                <span className="font-mono font-bold" style={{ color: "var(--teal)" }}>
+                  {lowRisk} ({lowPct}%)
                 </span>
               </div>
             </div>
           </div>
 
-          <div
-            className="p-3 rounded-md border text-xs text-center"
-            style={{
-              backgroundColor: "var(--surface-secondary)",
-              borderColor: "var(--border)",
-              color: "var(--foreground-muted)",
-            }}
-          >
-            Model Performance: <strong style={{ color: "var(--foreground)" }}>77.68% Accuracy</strong> • <strong style={{ color: "var(--foreground)" }}>73.26% Churn Recall</strong>
+          <div className="pt-4 border-t mt-4 flex items-center justify-between text-[11px]" style={{ borderColor: "var(--border)", color: "var(--foreground-muted)" }}>
+            <span>Model Decision Threshold</span>
+            <span className="font-mono font-bold" style={{ color: "var(--foreground)" }}>0.35 (Tuned XGBoost)</span>
           </div>
         </div>
       </div>
 
-      {/* Bottom Grid: Recent Churn Alerts Table */}
+      {/* Bottom Table: Recent Predictions */}
       <div
-        className="card-surface subtle-shadow p-6"
+        className="card-surface subtle-shadow p-6 mb-6"
         style={{ backgroundColor: "var(--surface)" }}
       >
         <div className="flex items-center justify-between pb-3 mb-4 border-b" style={{ borderColor: "var(--border)" }}>
-          <div className="flex items-center gap-2">
-            <Clock size={16} style={{ color: "var(--foreground-muted)" }} />
+          <div>
             <h2 className="text-sm font-bold tracking-tight" style={{ color: "var(--foreground)" }}>
-              Recent Cohort Alerts
+              Recent Prediction Activity
             </h2>
+            <p className="text-xs mt-0.5" style={{ color: "var(--foreground-muted)" }}>
+              Chronologically persisted evaluations in PostgreSQL
+            </p>
           </div>
           <Link
-            href="/customers"
-            className="text-xs font-semibold flex items-center gap-1 hover:underline"
+            href="/history"
+            className="text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer hover:underline"
             style={{ color: "var(--brand)" }}
           >
-            View All Customers <ArrowRight size={13} />
+            <span>View Full History</span>
+            <ArrowRight size={13} />
           </Link>
         </div>
 
-        {/* Responsive Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
-            <thead>
-              <tr className="border-b" style={{ borderColor: "var(--border)", color: "var(--foreground-muted)" }}>
-                <th className="py-2.5 px-3 font-semibold">Customer ID</th>
-                <th className="py-2.5 px-3 font-semibold">Contract</th>
-                <th className="py-2.5 px-3 font-semibold">Tenure</th>
-                <th className="py-2.5 px-3 font-semibold">Internet Service</th>
-                <th className="py-2.5 px-3 font-semibold">Monthly Charges</th>
-                <th className="py-2.5 px-3 font-semibold">Probability</th>
-                <th className="py-2.5 px-3 font-semibold">Risk Tier</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y" style={{ borderColor: "var(--border)" }}>
-              {recentAlerts.map((row) => (
-                <tr key={row.id} className="hover:bg-surface-secondary transition-colors">
-                  <td className="py-3 px-3 font-mono font-semibold" style={{ color: "var(--foreground)" }}>
-                    <Link href={`/customers/${row.id}`} className="hover:underline">
-                      {row.id}
-                    </Link>
-                  </td>
-                  <td className="py-3 px-3" style={{ color: "var(--foreground-muted)" }}>
-                    {row.contract}
-                  </td>
-                  <td className="py-3 px-3 font-mono" style={{ color: "var(--foreground)" }}>
-                    {row.tenure} mo
-                  </td>
-                  <td className="py-3 px-3" style={{ color: "var(--foreground-muted)" }}>
-                    {row.service}
-                  </td>
-                  <td className="py-3 px-3 font-mono" style={{ color: "var(--foreground)" }}>
-                    {row.charges}
-                  </td>
-                  <td className="py-3 px-3 font-mono font-bold" style={{ color: "var(--foreground)" }}>
-                    {(row.probability * 100).toFixed(1)}%
-                  </td>
-                  <td className="py-3 px-3">
-                    <RiskBadge level={row.risk} size="sm" />
-                  </td>
+        {analytics?.recent_predictions && analytics.recent_predictions.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b text-[11px] uppercase tracking-wider" style={{ borderColor: "var(--border)", color: "var(--foreground-muted)" }}>
+                  <th className="pb-2.5 font-semibold">Customer ID</th>
+                  <th className="pb-2.5 font-semibold">Evaluated At</th>
+                  <th className="pb-2.5 font-semibold">Churn Probability</th>
+                  <th className="pb-2.5 font-semibold">Classification</th>
+                  <th className="pb-2.5 font-semibold">Operational Tier</th>
+                  <th className="pb-2.5 font-semibold text-right">Action</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y" style={{ borderColor: "var(--border)" }}>
+                {analytics.recent_predictions.map((p) => {
+                  const probPct = (p.churn_probability * 100).toFixed(1);
+                  return (
+                    <tr key={p.id} className="hover:bg-black/2 dark:hover:bg-white/2 transition-colors">
+                      <td className="py-3 font-mono font-bold" style={{ color: "var(--foreground)" }}>
+                        <Link href={`/customers/${p.customer_id}`} className="hover:underline">
+                          {p.customer_id}
+                        </Link>
+                      </td>
+                      <td className="py-3" style={{ color: "var(--foreground-muted)" }}>
+                        {new Date(p.created_at).toLocaleString()}
+                      </td>
+                      <td className="py-3 font-mono font-bold" style={{ color: "var(--foreground)" }}>
+                        {probPct}%
+                      </td>
+                      <td className="py-3">
+                        <span
+                          className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider"
+                          style={{
+                            backgroundColor: p.prediction === 1 ? "rgba(224, 86, 36, 0.1)" : "rgba(18, 148, 133, 0.1)",
+                            color: p.prediction === 1 ? "var(--coral)" : "var(--teal)",
+                          }}
+                        >
+                          {p.prediction_label}
+                        </span>
+                      </td>
+                      <td className="py-3">
+                        <RiskBadge risk={p.risk_level} />
+                      </td>
+                      <td className="py-3 text-right">
+                        <Link
+                          href={`/customers/${p.customer_id}`}
+                          className="font-semibold transition-colors hover:underline inline-flex items-center gap-1"
+                          style={{ color: "var(--brand)" }}
+                        >
+                          <span>Profile</span>
+                          <ArrowRight size={11} />
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="py-8 text-center text-xs" style={{ color: "var(--foreground-muted)" }}>
+            No prediction evaluations persisted yet. Run a prediction to see live history.
+          </div>
+        )}
       </div>
     </AppShell>
   );

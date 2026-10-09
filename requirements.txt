@@ -14,6 +14,17 @@ fastapi
 uvicorn
 pydantic
 
+# Database & Persistence (PostgreSQL)
+sqlalchemy
+alembic
+psycopg2-binary
+
+# Authentication & Security
+pyjwt
+bcrypt
+passlib
+email-validator
+
 # Testing
 pytest
 httpx

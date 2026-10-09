@@ -3,6 +3,7 @@ import React from "react";
 interface ProbabilityMeterProps {
   probability: number; // 0.00 to 1.00
   threshold?: number;   // default 0.35
+  riskLevel?: string;
   showDetails?: boolean;
 }
 
