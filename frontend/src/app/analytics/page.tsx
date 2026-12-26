@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import AppShell from "@/components/layout/AppShell";
 import { Database, RefreshCw, DollarSign, Calendar, TrendingUp } from "lucide-react";
 import { apiService } from "@/services/api";
@@ -11,21 +11,47 @@ export default function AnalyticsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchAnalytics = async () => {
-    setLoading(true);
-    setError(null);
+  const loadAnalytics = useCallback(async () => {
     try {
       const res = await apiService.getAnalyticsOverview();
       setData(res);
-    } catch (err: unknown) {
+      setError(null);
+    } catch {
       setError("Failed to fetch database-derived analytics from PostgreSQL.");
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  const fetchAnalytics = () => {
+    setLoading(true);
+    setError(null);
+    void loadAnalytics();
   };
 
   useEffect(() => {
-    fetchAnalytics();
+    let cancelled = false;
+    async function run() {
+      try {
+        const res = await apiService.getAnalyticsOverview();
+        if (!cancelled) {
+          setData(res);
+          setError(null);
+        }
+      } catch {
+        if (!cancelled) {
+          setError("Failed to fetch database-derived analytics from PostgreSQL.");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+    void run();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const totalEvaluated = data?.total_evaluated ?? 0;

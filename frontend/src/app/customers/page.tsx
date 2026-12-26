@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import AppShell from "@/components/layout/AppShell";
 import RiskBadge from "@/components/ui/RiskBadge";
@@ -27,30 +27,72 @@ export default function CustomersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchCustomers = async (currentPage = 1, currentSearch = "") => {
-    setLoading(true);
-    setError(null);
+  const loadCustomers = useCallback(async (currentPage = 1, currentSearch = "") => {
     try {
       const data = await apiService.getCustomers(currentPage, pageSize, currentSearch || undefined);
       setCustomers(data.items);
       setTotalPages(data.pages);
       setTotalCount(data.total);
       setPage(data.page);
-    } catch (err: unknown) {
+      setError(null);
+    } catch {
       setError("Unable to load customers from PostgreSQL persistence layer.");
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  const fetchCustomers = (currentPage = 1, currentSearch = "") => {
+    setLoading(true);
+    setError(null);
+    void loadCustomers(currentPage, currentSearch);
   };
 
   useEffect(() => {
-    fetchCustomers(page, search);
+    let cancelled = false;
+    async function run() {
+      try {
+        const data = await apiService.getCustomers(page, pageSize, search || undefined);
+        if (!cancelled) {
+          setCustomers(data.items);
+          setTotalPages(data.pages);
+          setTotalCount(data.total);
+          setPage(data.page);
+          setError(null);
+        }
+      } catch {
+        if (!cancelled) {
+          setError("Unable to load customers from PostgreSQL persistence layer.");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+    void run();
+    return () => {
+      cancelled = true;
+    };
   }, [page, search]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setPage(1);
-    setSearch(searchInput.trim());
+    const nextSearch = searchInput.trim();
+    if (nextSearch !== search || page !== 1) {
+      setLoading(true);
+      setError(null);
+      setPage(1);
+      setSearch(nextSearch);
+    }
+  };
+
+  const handlePageChange = (nextPage: number) => {
+    if (nextPage !== page) {
+      setLoading(true);
+      setError(null);
+      setPage(nextPage);
+    }
   };
 
   return (
@@ -228,7 +270,7 @@ export default function CustomersPage() {
 
             <div className="flex items-center gap-1.5">
               <button
-                onClick={() => setPage((p) => Math.max(p - 1, 1))}
+                onClick={() => handlePageChange(Math.max(page - 1, 1))}
                 disabled={page <= 1}
                 className="p-1.5 rounded border transition-colors cursor-pointer disabled:opacity-30"
                 style={{ borderColor: "var(--border)", color: "var(--foreground)" }}
@@ -237,7 +279,7 @@ export default function CustomersPage() {
                 <ChevronLeft size={16} />
               </button>
               <button
-                onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
+                onClick={() => handlePageChange(Math.min(page + 1, totalPages))}
                 disabled={page >= totalPages}
                 className="p-1.5 rounded border transition-colors cursor-pointer disabled:opacity-30"
                 style={{ borderColor: "var(--border)", color: "var(--foreground)" }}

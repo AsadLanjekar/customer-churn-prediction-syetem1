@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import AppShell from "@/components/layout/AppShell";
 import RiskBadge from "@/components/ui/RiskBadge";
@@ -22,21 +22,47 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchDashboardData = async () => {
-    setLoading(true);
-    setError(null);
+  const loadDashboardData = useCallback(async () => {
     try {
       const data = await apiService.getDashboardAnalytics();
       setAnalytics(data);
-    } catch (err: unknown) {
+      setError(null);
+    } catch {
       setError("Unable to load real-time analytics from PostgreSQL.");
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  const fetchDashboardData = () => {
+    setLoading(true);
+    setError(null);
+    void loadDashboardData();
   };
 
   useEffect(() => {
-    fetchDashboardData();
+    let cancelled = false;
+    async function run() {
+      try {
+        const data = await apiService.getDashboardAnalytics();
+        if (!cancelled) {
+          setAnalytics(data);
+          setError(null);
+        }
+      } catch {
+        if (!cancelled) {
+          setError("Unable to load real-time analytics from PostgreSQL.");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+    void run();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const total = analytics?.total_customers ?? 0;

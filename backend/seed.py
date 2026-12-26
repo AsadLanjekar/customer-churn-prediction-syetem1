@@ -12,31 +12,21 @@ import sys
 # Ensure project root in sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from backend.db.safety import (
-    load_local_env,
-    validate_database_url,
-    verify_active_database_connection
-)
-
-load_local_env()
-
-from backend.db.database import SessionLocal, DATABASE_URL, engine
+from backend.db.safety import verify_active_database_connection
+from backend.db.database import SessionLocal, EXPECTED_DB_NAME, engine
 from backend.db.models import User, Customer, Prediction
 from backend.services.auth_service import get_password_hash
 from backend.services.prediction_service import load_artifacts, predict_single_customer
-
-# Verify database isolation before proceeding
-validate_database_url(DATABASE_URL)
 
 
 def seed_database():
     # Pre-flight check on live connection
     with engine.connect() as conn:
-        verify_active_database_connection(conn)
+        verify_active_database_connection(conn, expected_db_name=EXPECTED_DB_NAME)
 
     db = SessionLocal()
     try:
-        print("Connected to verified database: retentionai")
+        print(f"Connected to verified database: {EXPECTED_DB_NAME}")
 
         # 1. Seed Users (Idempotent & Secure)
         admin_email = os.getenv("SEED_ADMIN_EMAIL", "admin@retentionai.internal")

@@ -32,25 +32,33 @@ export default function CustomerDetailPage({ params }: CustomerDetailPageProps) 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchCustomerData = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [custData, predData] = await Promise.all([
-        apiService.getCustomerById(customerId),
-        apiService.getCustomerPredictions(customerId).catch(() => ({ items: [], total: 0, page: 1, page_size: 15, pages: 1 })),
-      ]);
-      setCustomer(custData);
-      setPredictions(predData.items);
-    } catch (err: unknown) {
-      setError(`Customer account '${customerId}' not found in PostgreSQL.`);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchCustomerData();
+    let cancelled = false;
+    async function run() {
+      try {
+        const [custData, predData] = await Promise.all([
+          apiService.getCustomerById(customerId),
+          apiService.getCustomerPredictions(customerId).catch(() => ({ items: [], total: 0, page: 1, page_size: 15, pages: 1 })),
+        ]);
+        if (!cancelled) {
+          setCustomer(custData);
+          setPredictions(predData.items);
+          setError(null);
+        }
+      } catch {
+        if (!cancelled) {
+          setError(`Customer account '${customerId}' not found in PostgreSQL.`);
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+    void run();
+    return () => {
+      cancelled = true;
+    };
   }, [customerId]);
 
   if (loading) {

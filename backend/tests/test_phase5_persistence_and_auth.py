@@ -16,14 +16,18 @@ Verifies:
 import time
 import pytest
 from fastapi.testclient import TestClient
+
+pytestmark = pytest.mark.integration
+
 from backend.app import app
-from backend.db.database import SessionLocal, engine, DATABASE_URL
+from backend.db.database import SessionLocal, engine, DATABASE_URL, EXPECTED_DB_NAME
 from backend.db.models import User, Customer, Prediction
 from backend.db.safety import (
     validate_database_url,
     verify_active_database_connection
 )
 from backend.services.auth_service import create_access_token
+from backend.tests.cleanup_helpers import cleanup_test_records
 
 
 @pytest.fixture(scope="module")
@@ -43,51 +47,64 @@ def db_session():
 
 @pytest.fixture(scope="module")
 def auth_token(client):
-    """Registers and logs in a test analyst, returning valid bearer token."""
+    """Registers and logs in a test analyst, cleaning up only if this fixture created the user."""
     test_user_payload = {
         "username": "test_analyst_p5",
         "email": "test.analyst.p5@retentionai.internal",
         "password": "Password123!"
     }
-    # Register if not exists
-    client.post("/api/auth/register", json=test_user_payload)
-    # Login
-    login_resp = client.post(
-        "/api/auth/login",
-        json={
-            "email": "test.analyst.p5@retentionai.internal",
-            "password": "Password123!"
-        }
-    )
-    assert login_resp.status_code == 200
-    data = login_resp.json()
-    return data["access_token"]
+    reg_resp = client.post("/api/auth/register", json=test_user_payload)
+    created_by_fixture = reg_resp.status_code == 201
+
+    try:
+        login_resp = client.post(
+            "/api/auth/login",
+            json={
+                "email": "test.analyst.p5@retentionai.internal",
+                "password": "Password123!"
+            }
+        )
+        assert login_resp.status_code == 200
+        data = login_resp.json()
+        yield data["access_token"]
+    finally:
+        if created_by_fixture:
+            cleanup_db = SessionLocal()
+            try:
+                cleanup_test_records(
+                    cleanup_db,
+                    usernames=[test_user_payload["username"]],
+                    emails=[test_user_payload["email"]],
+                    commit=True,
+                )
+            finally:
+                cleanup_db.close()
 
 
 def test_database_isolation_safety_gate():
-    """Verify that the database safety gate strictly enforces 'retentionai' and rejects all others."""
-    # 1. Valid retentionai URL
+    """Verify that the database safety gate strictly enforces expected DB identity and rejects protected/other targets."""
+    # 1. Valid retentionai URL in development
     valid_url = "postgresql+psycopg2://user:secret@localhost:5432/retentionai"
-    assert validate_database_url(valid_url) == valid_url
+    assert validate_database_url(valid_url, allowed_db_name="retentionai", environment="development") == valid_url
 
     # 2. Rejects knowrisk explicitly
     knowrisk_url = "postgresql+psycopg2://user:secret@localhost:5432/knowrisk"
     with pytest.raises(RuntimeError, match="CRITICAL ISOLATION VIOLATION"):
-        validate_database_url(knowrisk_url)
+        validate_database_url(knowrisk_url, allowed_db_name="retentionai", environment="development")
 
     # 3. Rejects unexpected database
     other_url = "postgresql+psycopg2://user:secret@localhost:5432/other_db"
     with pytest.raises(RuntimeError, match="CRITICAL ISOLATION ERROR"):
-        validate_database_url(other_url)
+        validate_database_url(other_url, allowed_db_name="retentionai", environment="development")
 
     # 4. Rejects empty URL
-    with pytest.raises(RuntimeError, match="DATABASE_URL is not configured"):
-        validate_database_url("")
+    with pytest.raises(RuntimeError, match="Database URL is not configured"):
+        validate_database_url("", allowed_db_name="retentionai", environment="development")
 
     # 5. Live connection verification on actual engine
     with engine.connect() as conn:
-        connected_db = verify_active_database_connection(conn)
-        assert connected_db == "retentionai"
+        connected_db = verify_active_database_connection(conn, expected_db_name=EXPECTED_DB_NAME)
+        assert connected_db == EXPECTED_DB_NAME
 
 
 def test_public_registration_creates_only_analyst(client, db_session):
@@ -98,16 +115,26 @@ def test_public_registration_creates_only_analyst(client, db_session):
         "password": "StrongPassword123!"
     }
     resp = client.post("/api/auth/register", json=reg_payload)
-    assert resp.status_code == 201
-    data = resp.json()
-    assert data["role"] == "ANALYST"
+    created_by_test = resp.status_code == 201
+    try:
+        assert resp.status_code == 201
+        data = resp.json()
+        assert data["role"] == "ANALYST"
 
-    # Verify directly in database that password is a bcrypt hash
-    user_row = db_session.query(User).filter(User.username == reg_payload["username"]).first()
-    assert user_row is not None
-    assert user_row.role == "ANALYST"
-    assert user_row.password_hash.startswith("$2b$")
-    assert user_row.password_hash != reg_payload["password"]
+        # Verify directly in database that password is a bcrypt hash
+        user_row = db_session.query(User).filter(User.username == reg_payload["username"]).first()
+        assert user_row is not None
+        assert user_row.role == "ANALYST"
+        assert user_row.password_hash.startswith("$2b$")
+        assert user_row.password_hash != reg_payload["password"]
+    finally:
+        if created_by_test:
+            cleanup_test_records(
+                db_session,
+                usernames=[reg_payload["username"]],
+                emails=[reg_payload["email"]],
+                commit=True,
+            )
 
 
 def test_public_registration_forbids_client_supplied_role(client):
@@ -122,7 +149,7 @@ def test_public_registration_forbids_client_supplied_role(client):
     assert resp.status_code == 422
 
 
-def test_auth_registration_duplicate_rejected(client):
+def test_auth_registration_duplicate_rejected(client, db_session):
     """Verify duplicate username and duplicate email are rejected with 409 Conflict."""
     unique_user = {
         "username": "duplicate_check_user",
@@ -130,11 +157,20 @@ def test_auth_registration_duplicate_rejected(client):
         "password": "SecurePassword123!"
     }
     resp1 = client.post("/api/auth/register", json=unique_user)
-    assert resp1.status_code in [201, 409]
+    try:
+        assert resp1.status_code in [201, 409]
 
-    # Duplicate submission
-    resp2 = client.post("/api/auth/register", json=unique_user)
-    assert resp2.status_code == 409
+        # Duplicate submission
+        resp2 = client.post("/api/auth/register", json=unique_user)
+        assert resp2.status_code == 409
+    finally:
+        if resp1.status_code == 201:
+            cleanup_test_records(
+                db_session,
+                usernames=[unique_user["username"]],
+                emails=[unique_user["email"]],
+                commit=True,
+            )
 
 
 def test_auth_login_invalid_credentials(client):
@@ -214,63 +250,66 @@ def test_predict_endpoint_requires_authentication(client):
     assert resp.status_code == 401
 
 
-def test_customer_management_lifecycle(client, auth_token):
+def test_customer_management_lifecycle(client, auth_token, db_session):
     """Verify authenticated customer create, get, list, update, and delete."""
     headers = {"Authorization": f"Bearer {auth_token}"}
     cust_id = f"TEST-{int(time.time())}"
 
-    # 1. Create
-    customer_payload = {
-        "customer_id": cust_id,
-        "gender": "Male",
-        "SeniorCitizen": 0,
-        "Partner": "No",
-        "Dependents": "No",
-        "tenure": 12,
-        "PhoneService": "Yes",
-        "MultipleLines": "No",
-        "InternetService": "DSL",
-        "OnlineSecurity": "Yes",
-        "OnlineBackup": "No",
-        "DeviceProtection": "No",
-        "TechSupport": "No",
-        "StreamingTV": "No",
-        "StreamingMovies": "No",
-        "Contract": "One year",
-        "PaperlessBilling": "No",
-        "PaymentMethod": "Mailed check",
-        "MonthlyCharges": 45.00,
-        "TotalCharges": 540.00
-    }
-    create_resp = client.post("/api/customers", json=customer_payload, headers=headers)
-    assert create_resp.status_code == 201
-    assert create_resp.json()["customer_id"] == cust_id
+    try:
+        # 1. Create
+        customer_payload = {
+            "customer_id": cust_id,
+            "gender": "Male",
+            "SeniorCitizen": 0,
+            "Partner": "No",
+            "Dependents": "No",
+            "tenure": 12,
+            "PhoneService": "Yes",
+            "MultipleLines": "No",
+            "InternetService": "DSL",
+            "OnlineSecurity": "Yes",
+            "OnlineBackup": "No",
+            "DeviceProtection": "No",
+            "TechSupport": "No",
+            "StreamingTV": "No",
+            "StreamingMovies": "No",
+            "Contract": "One year",
+            "PaperlessBilling": "No",
+            "PaymentMethod": "Mailed check",
+            "MonthlyCharges": 45.00,
+            "TotalCharges": 540.00
+        }
+        create_resp = client.post("/api/customers", json=customer_payload, headers=headers)
+        assert create_resp.status_code == 201
+        assert create_resp.json()["customer_id"] == cust_id
 
-    # 2. Get single
-    get_resp = client.get(f"/api/customers/{cust_id}", headers=headers)
-    assert get_resp.status_code == 200
-    assert get_resp.json()["tenure"] == 12
+        # 2. Get single
+        get_resp = client.get(f"/api/customers/{cust_id}", headers=headers)
+        assert get_resp.status_code == 200
+        assert get_resp.json()["tenure"] == 12
 
-    # 3. List
-    list_resp = client.get(f"/api/customers?search={cust_id}", headers=headers)
-    assert list_resp.status_code == 200
-    assert list_resp.json()["total"] >= 1
+        # 3. List
+        list_resp = client.get(f"/api/customers?search={cust_id}", headers=headers)
+        assert list_resp.status_code == 200
+        assert list_resp.json()["total"] >= 1
 
-    # 4. Update
-    update_resp = client.put(
-        f"/api/customers/{cust_id}",
-        json={"tenure": 14, "MonthlyCharges": 80.00},
-        headers=headers
-    )
-    assert update_resp.status_code == 200
-    assert update_resp.json()["tenure"] == 14
+        # 4. Update
+        update_resp = client.put(
+            f"/api/customers/{cust_id}",
+            json={"tenure": 14, "MonthlyCharges": 80.00},
+            headers=headers
+        )
+        assert update_resp.status_code == 200
+        assert update_resp.json()["tenure"] == 14
 
-    # 5. Delete
-    del_resp = client.delete(f"/api/customers/{cust_id}", headers=headers)
-    assert del_resp.status_code == 204
+        # 5. Delete
+        del_resp = client.delete(f"/api/customers/{cust_id}", headers=headers)
+        assert del_resp.status_code == 204
+    finally:
+        cleanup_test_records(db_session, customer_ids=[cust_id], commit=True)
 
 
-def test_predict_persistence_and_history(client, auth_token):
+def test_predict_persistence_and_history(client, auth_token, db_session):
     """Verify that authenticated POST /api/predict writes to PostgreSQL and is queryable in prediction history."""
     headers = {"Authorization": f"Bearer {auth_token}"}
     sample_cid = f"PRED-{int(time.time())}"
@@ -297,23 +336,26 @@ def test_predict_persistence_and_history(client, auth_token):
         "PaymentMethod": "Electronic check"
     }
 
-    resp = client.post(
-        f"/api/predict?customer_id={sample_cid}",
-        json=predict_payload,
-        headers=headers
-    )
-    assert resp.status_code == 200
-    data = resp.json()
-    assert "churn_probability" in data
-    assert "prediction" in data
-    assert data["threshold"] == 0.35
+    try:
+        resp = client.post(
+            f"/api/predict?customer_id={sample_cid}",
+            json=predict_payload,
+            headers=headers
+        )
+        assert resp.status_code == 200
+        data = resp.json()
+        assert "churn_probability" in data
+        assert "prediction" in data
+        assert data["threshold"] == 0.35
 
-    # Check that prediction was persisted in prediction history
-    hist_resp = client.get(f"/api/predictions?customer_id={sample_cid}", headers=headers)
-    assert hist_resp.status_code == 200
-    hist_data = hist_resp.json()
-    assert hist_data["total"] >= 1
-    assert hist_data["items"][0]["customer_id"] == sample_cid
+        # Check that prediction was persisted in prediction history
+        hist_resp = client.get(f"/api/predictions?customer_id={sample_cid}", headers=headers)
+        assert hist_resp.status_code == 200
+        hist_data = hist_resp.json()
+        assert hist_data["total"] >= 1
+        assert hist_data["items"][0]["customer_id"] == sample_cid
+    finally:
+        cleanup_test_records(db_session, customer_ids=[sample_cid], commit=True)
 
 
 def test_dashboard_and_overview_analytics(client, auth_token):
@@ -338,7 +380,7 @@ def test_dashboard_and_overview_analytics(client, auth_token):
     assert "contract_churn_breakdown" in over_data
 
 
-def test_predict_persistence_failure_returns_500_and_rolls_back(client, auth_token, monkeypatch):
+def test_predict_persistence_failure_returns_500_and_rolls_back(client, auth_token, monkeypatch, db_session):
     """Verify that if database persistence fails, an HTTP 500 error is returned and transaction is rolled back."""
     from sqlalchemy.orm import Session
     rollback_called = False
@@ -380,15 +422,19 @@ def test_predict_persistence_failure_returns_500_and_rolls_back(client, auth_tok
         "PaymentMethod": "Electronic check"
     }
 
-    resp = client.post(
-        f"/api/predict?customer_id={sample_cid}",
-        json=predict_payload,
-        headers=headers
-    )
-    assert resp.status_code == 500
-    assert rollback_called is True
-    data = resp.json()
-    assert "Prediction persistence error" in data["detail"]
+    try:
+        resp = client.post(
+            f"/api/predict?customer_id={sample_cid}",
+            json=predict_payload,
+            headers=headers
+        )
+        assert resp.status_code == 500
+        assert rollback_called is True
+        data = resp.json()
+        assert "Prediction persistence error" in data["detail"]
+    finally:
+        monkeypatch.undo()
+        cleanup_test_records(db_session, customer_ids=[sample_cid], commit=True)
     assert "correlation_id" in data["detail"]
     assert "Simulated database write" not in data["detail"]
     assert "password" not in data["detail"].lower()

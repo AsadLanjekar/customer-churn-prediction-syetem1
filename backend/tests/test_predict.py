@@ -5,9 +5,39 @@ Unit Tests for POST /api/predict inference endpoint
 from datetime import datetime, timezone
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 from backend.app import app
+from backend.db.database import SessionLocal
+from backend.db.models import Customer, User
 from backend.services.auth_service import get_current_user
-from backend.db.models import User
+from backend.tests.cleanup_helpers import cleanup_test_records
+
+
+@pytest.fixture
+def cleanup_predict_customer(monkeypatch):
+    """Capture exact Customer IDs created during a prediction test and clean them up."""
+    captured_cids = []
+    original_add = Session.add
+
+    def tracking_add(self, instance, *args, **kwargs):
+        if isinstance(instance, Customer) and instance.customer_id:
+            if instance.customer_id not in captured_cids:
+                captured_cids.append(instance.customer_id)
+        return original_add(self, instance, *args, **kwargs)
+
+    with monkeypatch.context() as mp:
+        mp.setattr(Session, "add", tracking_add)
+        try:
+            yield captured_cids
+        finally:
+            pass
+
+    if captured_cids:
+        db = SessionLocal()
+        try:
+            cleanup_test_records(db, customer_ids=captured_cids, commit=True)
+        finally:
+            db.close()
 
 @pytest.fixture(autouse=True)
 def auth_mock_override():
@@ -70,7 +100,7 @@ LOW_RISK_CUSTOMER_PAYLOAD = {
 }
 
 
-def test_predict_valid_customer_success():
+def test_predict_valid_customer_success(cleanup_predict_customer):
     """Verify that a valid customer payload returns HTTP 200 and all required schema fields."""
     response = client.post("/api/predict", json=VALID_CUSTOMER_PAYLOAD)
     assert response.status_code == 200
@@ -105,7 +135,7 @@ def test_predict_valid_customer_success():
         assert data["risk_level"] == "HIGH"
 
 
-def test_predict_low_risk_customer():
+def test_predict_low_risk_customer(cleanup_predict_customer):
     """Verify a high-tenure, two-year contract customer produces a low churn probability."""
     response = client.post("/api/predict", json=LOW_RISK_CUSTOMER_PAYLOAD)
     assert response.status_code == 200

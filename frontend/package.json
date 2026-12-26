@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test src/services/__tests__/*.test.mjs"
+    "test": "node --test src/services/__tests__/validation.test.mjs",
+    "test:integration": "node --test src/services/__tests__/api.test.mjs src/services/__tests__/phase5_persistence.test.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.52.0",

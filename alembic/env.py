@@ -9,10 +9,10 @@ from alembic import context
 # Ensure workspace root is in sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-# Import RetentionAI models metadata & safety gate
+# Import RetentionAI models metadata & centralized safety gate
 from backend.db.models import Base
 from backend.db.safety import (
-    load_local_env,
+    resolve_database_url,
     validate_database_url,
     verify_active_database_connection
 )
@@ -26,26 +26,15 @@ if config.config_file_name is not None:
 # Set target metadata for autogenerate
 target_metadata = Base.metadata
 
-# Load local environment if not set
-load_local_env()
-
-# Determine Database URL
-database_url = os.getenv("DATABASE_URL")
-if not database_url:
-    raise RuntimeError(
-        "DATABASE_URL is not set. Alembic requires an explicit DATABASE_URL targeting 'retentionai'."
-    )
-
-# STRICT SAFETY CHECK: Ensure database is ONLY 'retentionai'
-validate_database_url(database_url)
-
+# Centralized fail-closed URL resolution & validation before migration
+database_url, expected_db_name, active_environment = resolve_database_url()
 config.set_main_option("sqlalchemy.url", database_url)
 
 
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode."""
     url = config.get_main_option("sqlalchemy.url")
-    validate_database_url(url)
+    validate_database_url(url, allowed_db_name=expected_db_name, environment=active_environment)
 
     context.configure(
         url=url,
@@ -69,8 +58,8 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
-        # STRICT VERIFICATION ON LIVE CONNECTION BEFORE RUNNING MIGRATIONS
-        verify_active_database_connection(connection)
+        # Strict verification on live connection before running migrations
+        verify_active_database_connection(connection, expected_db_name=expected_db_name)
 
         context.configure(
             connection=connection, target_metadata=target_metadata

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import AppShell from "@/components/layout/AppShell";
 import { ModelInfoResponse, FeatureImportanceResponse } from "@/types";
 import { apiService, ApiError } from "@/services/api";
@@ -16,9 +16,7 @@ export default function ModelInformationPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchMetadata = async () => {
-    setLoading(true);
-    setError(null);
+  const loadMetadata = useCallback(async () => {
     try {
       const [info, feat] = await Promise.all([
         apiService.getModelInfo(),
@@ -26,6 +24,7 @@ export default function ModelInformationPage() {
       ]);
       setModelInfo(info);
       setFeatureImportance(feat);
+      setError(null);
     } catch (err: unknown) {
       if (err instanceof ApiError) {
         setError(err.message);
@@ -35,10 +34,45 @@ export default function ModelInformationPage() {
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  const fetchMetadata = () => {
+    setLoading(true);
+    setError(null);
+    void loadMetadata();
   };
 
   useEffect(() => {
-    fetchMetadata();
+    let cancelled = false;
+    async function run() {
+      try {
+        const [info, feat] = await Promise.all([
+          apiService.getModelInfo(),
+          apiService.getFeatureImportance(),
+        ]);
+        if (!cancelled) {
+          setModelInfo(info);
+          setFeatureImportance(feat);
+          setError(null);
+        }
+      } catch (err: unknown) {
+        if (!cancelled) {
+          if (err instanceof ApiError) {
+            setError(err.message);
+          } else {
+            setError("Failed to load model metadata from backend API. Please verify the backend is online.");
+          }
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+    void run();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return (

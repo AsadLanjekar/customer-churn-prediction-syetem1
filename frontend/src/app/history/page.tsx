@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import AppShell from "@/components/layout/AppShell";
 import RiskBadge from "@/components/ui/RiskBadge";
@@ -29,9 +29,7 @@ export default function HistoryPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchHistory = async (currentPage = 1, currentSearch = "", currentRisk = "ALL") => {
-    setLoading(true);
-    setError(null);
+  const loadHistory = useCallback(async (currentPage = 1, currentSearch = "", currentRisk = "ALL") => {
     try {
       const riskParam = currentRisk !== "ALL" ? currentRisk : undefined;
       const searchParam = currentSearch.trim() || undefined;
@@ -40,26 +38,76 @@ export default function HistoryPage() {
       setTotalPages(data.pages);
       setTotalCount(data.total);
       setPage(data.page);
-    } catch (err: unknown) {
+      setError(null);
+    } catch {
       setError("Unable to load prediction audit history from PostgreSQL.");
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  const fetchHistory = (currentPage = 1, currentSearch = "", currentRisk = "ALL") => {
+    setLoading(true);
+    setError(null);
+    void loadHistory(currentPage, currentSearch, currentRisk);
   };
 
   useEffect(() => {
-    fetchHistory(page, customerSearch, selectedRisk);
+    let cancelled = false;
+    async function run() {
+      try {
+        const riskParam = selectedRisk !== "ALL" ? selectedRisk : undefined;
+        const searchParam = customerSearch.trim() || undefined;
+        const data = await apiService.getPredictionHistory(page, pageSize, searchParam, riskParam);
+        if (!cancelled) {
+          setPredictions(data.items);
+          setTotalPages(data.pages);
+          setTotalCount(data.total);
+          setPage(data.page);
+          setError(null);
+        }
+      } catch {
+        if (!cancelled) {
+          setError("Unable to load prediction audit history from PostgreSQL.");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+    void run();
+    return () => {
+      cancelled = true;
+    };
   }, [page, customerSearch, selectedRisk]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setPage(1);
-    setCustomerSearch(customerInput.trim());
+    const nextSearch = customerInput.trim();
+    if (nextSearch !== customerSearch || page !== 1) {
+      setLoading(true);
+      setError(null);
+      setPage(1);
+      setCustomerSearch(nextSearch);
+    }
   };
 
   const handleRiskChange = (risk: string) => {
-    setSelectedRisk(risk);
-    setPage(1);
+    if (risk !== selectedRisk || page !== 1) {
+      setLoading(true);
+      setError(null);
+      setSelectedRisk(risk);
+      setPage(1);
+    }
+  };
+
+  const handlePageChange = (nextPage: number) => {
+    if (nextPage !== page) {
+      setLoading(true);
+      setError(null);
+      setPage(nextPage);
+    }
   };
 
   return (
@@ -266,7 +314,7 @@ export default function HistoryPage() {
 
             <div className="flex items-center gap-1.5">
               <button
-                onClick={() => setPage((p) => Math.max(p - 1, 1))}
+                onClick={() => handlePageChange(Math.max(page - 1, 1))}
                 disabled={page <= 1}
                 className="p-1.5 rounded border transition-colors cursor-pointer disabled:opacity-30"
                 style={{ borderColor: "var(--border)", color: "var(--foreground)" }}
@@ -275,7 +323,7 @@ export default function HistoryPage() {
                 <ChevronLeft size={16} />
               </button>
               <button
-                onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
+                onClick={() => handlePageChange(Math.min(page + 1, totalPages))}
                 disabled={page >= totalPages}
                 className="p-1.5 rounded border transition-colors cursor-pointer disabled:opacity-30"
                 style={{ borderColor: "var(--border)", color: "var(--foreground)" }}

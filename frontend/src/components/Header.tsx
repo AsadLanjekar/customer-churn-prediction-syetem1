@@ -1,36 +1,47 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+
+const LEGACY_THEME_EVENT = "legacy-header-theme-change";
+
+function subscribeLegacyTheme(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener(LEGACY_THEME_EVENT, callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(LEGACY_THEME_EVENT, callback);
+  };
+}
+
+function getLegacyDarkSnapshot(): boolean {
+  return (
+    localStorage.getItem("theme") === "dark" ||
+    (!("theme" in localStorage) &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches)
+  );
+}
+
+function getLegacyDarkServerSnapshot(): boolean {
+  return false;
+}
 
 export default function Header({ onMenuToggle }: { onMenuToggle: () => void }) {
-  const [isDark, setIsDark] = useState(false);
+  const isDark = useSyncExternalStore(
+    subscribeLegacyTheme,
+    getLegacyDarkSnapshot,
+    getLegacyDarkServerSnapshot
+  );
   const [showNotifications, setShowNotifications] = useState(false);
 
   useEffect(() => {
-    // Initial dark mode setup
-    const isDarkMode =
-      localStorage.getItem("theme") === "dark" ||
-      (!("theme" in localStorage) &&
-        window.matchMedia("(prefers-color-scheme: dark)").matches);
-    
-    setIsDark(isDarkMode);
-    if (isDarkMode) {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
-  }, []);
+    document.documentElement.classList.toggle("dark", isDark);
+  }, [isDark]);
 
   const toggleDarkMode = () => {
     const nextDark = !isDark;
-    setIsDark(nextDark);
-    if (nextDark) {
-      document.documentElement.classList.add("dark");
-      localStorage.setItem("theme", "dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-      localStorage.setItem("theme", "light");
-    }
+    localStorage.setItem("theme", nextDark ? "dark" : "light");
+    document.documentElement.classList.toggle("dark", nextDark);
+    window.dispatchEvent(new Event(LEGACY_THEME_EVENT));
   };
 
   const notifications = [

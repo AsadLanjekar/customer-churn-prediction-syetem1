@@ -1,17 +1,7 @@
 """
-Database Package for RetentionAI
+Database Package for RetentionAI.
+Kept lightweight so importing submodules (such as backend.db.safety)
+does not eagerly initialize the SQLAlchemy engine or require DATABASE_URL.
 """
 
-from backend.db.database import Base, engine, SessionLocal
-from backend.db.session import get_db
-from backend.db.models import User, Customer, Prediction
-
-__all__ = [
-    "Base",
-    "engine",
-    "SessionLocal",
-    "get_db",
-    "User",
-    "Customer",
-    "Prediction",
-]
+__all__: list[str] = []
